@@ -4,7 +4,18 @@ import asyncio
 from math import ceil, log10
 
 from aio_astro.domain.errors import DeviceError
+from aio_astro.domain.exposure_presets import ExposurePreset, PresetPurpose, presets_for_camera
 from aio_astro.domain.imaging import CameraControls
+from aio_astro.gui.exposure_presets import DESTINATION
+
+
+def camera_name(camera) -> str | None:
+    """Driver-reported camera name (Alpaca ``Name`` or the ASI SDK identity)."""
+    name = getattr(camera, "name", None)
+    if isinstance(name, str):
+        return name
+    identity = getattr(camera, "identity", None)
+    return identity.get("name") if isinstance(identity, dict) else None
 
 
 class ImagingController:
@@ -21,7 +32,9 @@ class ImagingController:
         self._endpoint: str | None = None
         self._native = False
         self._last_error: str | None = None
+        self.controls: CameraControls | None = None
         camera, accessory = self.panel.camera, self.panel.accessories
+        self.panel.presets.chosen.connect(self.apply_preset)
         camera.refresh.clicked.connect(lambda: self.start(self.refresh_camera()))
         camera.apply.clicked.connect(lambda: self.start(self.apply_camera()))
         camera.changed.connect(self.update)
@@ -41,6 +54,11 @@ class ImagingController:
     @property
     def busy(self) -> bool:
         return self._loading or bool(self._task and not self._task.done())
+
+    @property
+    def capture_active(self) -> bool:
+        """A capture, preparation or exposure ladder holds the camera."""
+        return self._capture_active
 
     @property
     def capture_ready(self) -> bool:
@@ -109,7 +127,9 @@ class ImagingController:
         self._accessories_valid = True
         self._endpoint = None
         self._native = False
+        self.controls = None
         self.panel.camera.show_controls(CameraControls())
+        self.panel.presets.show_presets((), CameraControls())
         self.panel.camera.status.setText("Connect a camera in Equipment")
         self.panel.accessories.show_devices([])
         self.panel.accessories.show_channels(())
@@ -134,7 +154,57 @@ class ImagingController:
             seconds.setDecimals(min(9, max(3, ceil(-log10(limits.resolution)))))
             seconds.setRange(max(limits.minimum, 10 ** -seconds.decimals()), limits.maximum)
             seconds.setSingleStep(limits.resolution)
+        self.controls = controls
+        self.panel.presets.show_presets(
+            presets_for_camera(camera_name(self.equipment.camera)), controls
+        )
         self._settings_valid = True
+
+    def apply_preset(self, preset: ExposurePreset) -> None:
+        """Fill pending edits from ``preset``; Apply and Apply filter still send them."""
+        if not self._connected or self.busy or self._capture_active or not self._settings_valid:
+            return
+        filled, skipped = [], []
+        gain = self.panel.camera.gain
+        control = gain.control
+        if control is not None and not control.choices:
+            gain.number.setValue(preset.gain)
+            filled.append(
+                f"gain {preset.gain}"
+                + (" (already applied)" if control.value == preset.gain else "")
+            )
+        if preset.filter_name is None:
+            filled.append("filter unchanged")
+        elif self.equipment.accessories.filter_wheel is None:
+            skipped.append(f"filter {preset.filter_name} — connect the filter wheel to choose it")
+        else:
+            combo = self.panel.accessories.filter
+            index = next(
+                (
+                    row
+                    for row in range(combo.count())
+                    if combo.itemText(row).strip().casefold() == preset.filter_name.casefold()
+                ),
+                -1,
+            )
+            if index < 0:
+                skipped.append(f"filter {preset.filter_name} is not reported by the wheel")
+            else:
+                combo.setCurrentIndex(index)
+                filled.append(f"filter {combo.itemText(index)}")
+        widget = {
+            PresetPurpose.SCIENCE: self.window.capture.seconds,
+            PresetPurpose.PLATE_SOLVE: self.window.plate_solving.center_exposure,
+            PresetPurpose.AUTOFOCUS: self.window.focus.exposure,
+        }[preset.purpose]
+        widget.setValue(preset.exposure_s)
+        filled.append(f"{DESTINATION[preset.purpose]} {widget.value():g} s")
+        self.panel.presets.describe(preset, filled, skipped)
+        self.log(
+            f"Exposure preset {preset.name!r} loaded as pending edits ({', '.join(filled)}); "
+            "nothing sent to the camera until Apply"
+        )
+        self.update()
 
     async def refresh_camera(self) -> None:
         self._settings_valid = False
@@ -242,6 +312,7 @@ class ImagingController:
         camera, panel = self.panel.camera, self.panel.accessories
         available = self._connected and not self._capture_active and not self.busy
         camera.setEnabled(available)
+        self.panel.presets.setEnabled(available and self._settings_valid)
         camera.apply.setEnabled(self._settings_valid and camera.dirty)
         panel.setEnabled(available)
         session = self.equipment.accessories

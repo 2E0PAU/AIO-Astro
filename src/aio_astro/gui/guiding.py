@@ -16,15 +16,20 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from aio_astro.gui.paint_safety import PaintErrorLog, paint_safely
+
 
 class GuideGraph(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.samples: deque[tuple[float, float]] = deque(maxlen=180)
+        self.paint_errors = PaintErrorLog("Guide graph")
         self.setMinimumHeight(240)
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        painter = QPainter(self)
+        paint_safely(self, self._paint, self.paint_errors)
+
+    def _paint(self, painter: QPainter) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.fillRect(self.rect(), QColor("#0a111b"))
         area = self.rect().adjusted(48, 25, -20, -30)

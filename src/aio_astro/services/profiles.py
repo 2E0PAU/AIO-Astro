@@ -1,14 +1,12 @@
 """Portable rig profiles persist configuration without connecting or moving devices."""
 
 import json
-import os
-import sys
-import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from aio_astro.domain.models import Observatory
+from aio_astro.services.json_store import atomic_write_json, config_dir
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,12 +61,7 @@ class RigProfile:
 
 
 def default_profile_path() -> Path:
-    base = (
-        Path.home() / "Library" / "Application Support"
-        if sys.platform == "darwin"
-        else Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
-    )
-    return base / "AIO Astro" / "profiles.json"
+    return config_dir() / "profiles.json"
 
 
 class ProfileStore:
@@ -103,14 +96,4 @@ class ProfileStore:
         profiles = self.load()  # Never silently overwrite a damaged existing profile file.
         profiles[profile.name] = profile
         data = {"version": 1, "profiles": [asdict(item) for item in profiles.values()]}
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        descriptor, temporary = tempfile.mkstemp(prefix=".profiles-", dir=self.path.parent)
-        try:
-            with os.fdopen(descriptor, "w") as stream:
-                json.dump(data, stream, indent=2)
-                stream.write("\n")
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temporary, self.path)
-        finally:
-            Path(temporary).unlink(missing_ok=True)
+        atomic_write_json(self.path, data)

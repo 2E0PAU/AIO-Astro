@@ -12,6 +12,7 @@ from astropy.io import fits
 from aio_astro import __version__
 from aio_astro.domain.models import ImageFrame, MetadataSource, Target
 from aio_astro.services.fits_images import image_hdus
+from aio_astro.sky.ephemeris import is_body_name
 
 
 class FitsStore:
@@ -45,7 +46,7 @@ class FitsStore:
                 "EXPTIME is requested duration; driver did not report actual duration."
             )
         header["IMAGETYP"] = frame.exposure.frame_type.value
-        header["OBSPURP"] = (frame.purpose, "SCIENCE, CENTERING or AUTOFOCUS")
+        header["OBSPURP"] = (frame.purpose, "SCIENCE/CENTERING/AUTOFOCUS/EXPOSURE_TEST")
         if frame.focus_position is not None:
             header["FOCPOS"] = (frame.focus_position, "Measured focus motor position, steps")
         header["INSTRUME"] = frame.instrument
@@ -83,8 +84,16 @@ class FitsStore:
         if target:
             # Planned coordinates only; no WCS or telescope pointing is claimed.
             header["OBJECT"] = target.name.encode("ascii", errors="replace").decode("ascii")
-            header["OBJRA"] = (target.ra_hours * 15, "Planned target ICRS right ascension, deg")
-            header["OBJDEC"] = (target.dec_degrees, "Planned target ICRS declination, deg")
+            if is_body_name(target.name):
+                # A Solar-System body has no fixed ICRS position: its direction depends on
+                # time and site, so none is claimed for the frame.
+                header["COMMENT"] = "Solar-System target: no fixed OBJRA/OBJDEC recorded"
+            else:
+                header["OBJRA"] = (
+                    target.ra_hours * 15,
+                    "Planned target ICRS right ascension, deg",
+                )
+                header["OBJDEC"] = (target.dec_degrees, "Planned target ICRS declination, deg")
         descriptor, temporary = tempfile.mkstemp(prefix=".aio-", suffix=".fits", dir=output)
         try:
             with os.fdopen(descriptor, "wb") as stream:

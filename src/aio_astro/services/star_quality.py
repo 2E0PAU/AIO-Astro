@@ -6,7 +6,12 @@ from scipy.ndimage import maximum_filter
 from aio_astro.domain.stacking import FrameQuality
 
 
-def analyse_stars(data):
+def analyse_stars(data, limit: int | None = 500):
+    """Star count, HFR and eccentricity (median of the 100 brightest stars).
+
+    ``limit`` caps the stars measured (from the ``2 × limit`` brightest peaks) to bound
+    time; ``None`` counts every detected star, for comparing star counts between frames.
+    """
     gray = (
         data.mean(axis=2, dtype=np.float32)
         if data.ndim == 3
@@ -30,7 +35,9 @@ def analyse_stars(data):
     )
     positions = np.argwhere(peaks)
     if positions.size:
-        positions = positions[np.argsort(pooled[peaks])[::-1]][:1000]
+        positions = positions[np.argsort(pooled[peaks])[::-1]]
+        if limit is not None:
+            positions = positions[: 2 * limit]
     yy, xx = np.mgrid[-7:8, -7:8]
     radii = np.hypot(yy, xx)
     stars = []
@@ -65,7 +72,7 @@ def analyse_stars(data):
             continue  # Single-pixel impulses are not measurable stars.
         eccentricity = float(np.sqrt(max(0, 1 - axes[0] / axes[1])))
         stars.append((flux, row + cy, column + cx, hfr, eccentricity))
-        if len(stars) >= 500:
+        if limit is not None and len(stars) >= limit:
             break
     stars.sort(reverse=True)
     measured = np.array(stars, dtype=float).reshape(-1, 5)

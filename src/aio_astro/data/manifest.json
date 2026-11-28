@@ -1,7 +1,10 @@
 {
   "stars": 119625,
-  "deep_sky": 13309,
+  "deep_sky": 13372,
+  "addendum": 63,
   "source_sha256": {
+    "addendum.csv": "c93f983dda6780b76b7b2e9271a856a892627710148a982ee98101a54c642fdd",
+    "bounds.json": "f2e2687af6b20b24567879f838c21874d412efcc93ecc1966be07e78431cc196",
     "constellations.json": "ab4ae692027cbc042c0d6791a84456a65eb7c55656107fd00c58ff6e55d4d8b2",
     "hyg.csv": "d9f69fd86bbf90a4e4d52b4c5c53eacfa6dfc0bfdef85bfd94f095e0bebe4ebd",
     "lines.json": "294f66bef5d5cf50b1e17f16d2efa1d97a15131612c68dd935adef6e7373e13c",

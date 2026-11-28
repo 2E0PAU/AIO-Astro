@@ -13,16 +13,15 @@ from astropy.io import fits
 
 from aio_astro.domain.errors import DeviceError
 from aio_astro.domain.solving import SolveRequest
+from aio_astro.paths import find_runtime_directory, find_runtime_file
 
 
 def default_astap_paths() -> tuple[str, str]:
-    root = Path(__file__).resolve().parents[3] / "vendor/astap/downloads/runtime"
+    """Prepared ASTAP CLI and d80 database, or empty strings so the user selects them."""
     architecture = "arm64" if platform.machine() == "arm64" else "x86_64"
-    executable, database = root / architecture / "astap_cli", root / "d80"
-    return (
-        str(executable) if executable.is_file() else "",
-        str(database) if database.is_dir() else "",
-    )
+    executable = find_runtime_file("astap", architecture, "astap_cli")
+    database = find_runtime_directory("astap", "d80")
+    return (str(executable) if executable else "", str(database) if database else "")
 
 
 @dataclass(frozen=True, slots=True)

@@ -18,6 +18,9 @@ from aio_astro.gui.window import MainWindow
 
 
 def main():
+    assert os.environ.get("AIO_ASTRO_CONFIG_DIR"), (
+        "Set AIO_ASTRO_CONFIG_DIR (never the real config)"
+    )
     output, executable, database = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
     app = QApplication([])
     app.setQuitOnLastWindowClosed(False)

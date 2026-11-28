@@ -20,6 +20,10 @@ class FrameType(StrEnum):
     BIAS = "Bias"
 
 
+CAPTURE_PURPOSES = ("SCIENCE", "CENTERING", "AUTOFOCUS", "EXPOSURE_TEST")
+"""SCIENCE frames may enter the live stack; the preparation/test purposes never do."""
+
+
 class MetadataSource(StrEnum):
     DRIVER = "DRIVER"
     REQUEST = "REQUEST"
@@ -83,7 +87,7 @@ class ImageFrame:
     focus_position: int | None = None
 
     def __post_init__(self) -> None:
-        if self.purpose not in ("SCIENCE", "CENTERING", "AUTOFOCUS"):
+        if self.purpose not in CAPTURE_PURPOSES:
             raise ValueError("Unknown capture purpose")
         if self.focus_position is not None and (
             type(self.focus_position) is not int or self.focus_position < 0

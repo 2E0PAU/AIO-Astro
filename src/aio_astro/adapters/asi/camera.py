@@ -21,13 +21,14 @@ from aio_astro.domain.imaging import (
     IntegerControl,
 )
 from aio_astro.domain.models import Exposure, FrameType, ImageFrame, MetadataSource
+from aio_astro.paths import find_runtime_file
 
 
 def default_sdk_path() -> str:
+    """Prepared ASI SDK library for this Mac, or an empty string so the user selects it."""
     architecture = "mac_arm64" if platform.machine() == "arm64" else "mac"
-    source = Path(__file__).resolve().parents[4]
-    path = source / "vendor/zwo/downloads/runtime" / architecture / "libASICamera2.dylib"
-    return str(path) if path.is_file() else ""
+    path = find_runtime_file("zwo", architecture, "libASICamera2.dylib")
+    return str(path) if path else ""
 
 
 def decode_controls(raw: dict) -> CameraControls:

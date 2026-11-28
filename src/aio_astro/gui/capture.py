@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QImage, QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
@@ -33,7 +33,7 @@ class ImagePreview(QLabel):
             "Captured images appear here\nColour preview · original sensor samples retained"
         )
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.setMinimumSize(400, 300)
+        self.setMinimumSize(400, 220)
         self.setStyleSheet("background: #080d14; color: #9aafc3; border: 1px solid #2a394b;")
         self._image: QPixmap | None = None
 
@@ -64,6 +64,8 @@ class ImagePreview(QLabel):
 
 
 class CapturePanel(QWidget):
+    target_changed = Signal(object)  # Target | None
+
     def __init__(self) -> None:
         super().__init__()
         self.seconds = QDoubleSpinBox()
@@ -108,12 +110,23 @@ class CapturePanel(QWidget):
         output_row = QHBoxLayout()
         output_row.addWidget(self.output)
         output_row.addWidget(browse)
-        self.target_label = QLabel("No planned target · select one in Sky view")
+        self.target_label = QLabel("No planned target · select one in the Sky atlas")
         self.target_label.setWordWrap(True)
         self.target_label.setObjectName("muted")
-        clear_target = QPushButton("Clear planned target")
+        self.clear_target = QPushButton("Clear planned target")
+        self.train_label = QLabel()
+        self.train_label.setWordWrap(True)
+        self.train_label.setObjectName("muted")
+        self.train_label.hide()
+        self.rotation_label = QLabel()
+        self.rotation_label.setWordWrap(True)
+        self.rotation_label.hide()
+        self.rotation_warning = QLabel()
+        self.rotation_warning.setWordWrap(True)
+        self.rotation_warning.setObjectName("error")
+        self.rotation_warning.hide()
         self.target: Target | None = None
-        clear_target.clicked.connect(lambda: self.set_target(None))
+        self.clear_target.clicked.connect(lambda: self.set_target(None))
         form = QFormLayout()
         form.addRow("Exposure", self.seconds)
         form.addRow("Frames", self.count)
@@ -125,8 +138,6 @@ class CapturePanel(QWidget):
         form.addRow(self.center)
         form.addRow("Dither every", self.dither)
         form.addRow("Save FITS to", output_row)
-        form.addRow(self.target_label)
-        form.addRow(clear_target)
         self.controls = QGroupBox("Capture plan")
         self.controls.setLayout(form)
         self.start = QPushButton("Start capture")
@@ -155,7 +166,17 @@ class CapturePanel(QWidget):
         left.addWidget(self.progress)
         left.addWidget(self.status)
         left.addStretch()
+        # Target and advice sit above the preview so the plan column fits at 900 px.
+        self.advisory = QGroupBox("Planned target · optical train · field rotation")
+        advice = QVBoxLayout(self.advisory)
+        target_row = QHBoxLayout()
+        target_row.addWidget(self.target_label, 1)
+        target_row.addWidget(self.clear_target)
+        advice.addLayout(target_row)
+        for label in (self.train_label, self.rotation_label, self.rotation_warning):
+            advice.addWidget(label)
         right = QVBoxLayout()
+        right.addWidget(self.advisory)
         right.addWidget(self.preview, 1)
         right.addWidget(self.image_info)
         layout = QHBoxLayout(self)
@@ -172,8 +193,9 @@ class CapturePanel(QWidget):
         self.target_label.setText(
             f"Planned target: {target.name}\nMetadata only; telescope pointing is unchanged."
             if target
-            else "No planned target · select one in Sky view"
+            else "No planned target · select one in the Sky atlas"
         )
+        self.target_changed.emit(target)
 
     def plan(self) -> SequencePlan:
         if not self.output.text().strip():
@@ -191,6 +213,8 @@ class CapturePanel(QWidget):
 
     def set_running(self, running: bool, *, camera_connected: bool) -> None:
         self.controls.setEnabled(not running)
+        # The target is frame metadata and live-stack identity: fixed while capturing.
+        self.clear_target.setEnabled(not running)
         self.start.setEnabled(camera_connected and not running)
         self.cancel.setEnabled(running)
         self.center_now.setEnabled(camera_connected and not running)

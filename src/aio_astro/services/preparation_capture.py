@@ -14,6 +14,7 @@ async def capture_saved(
     focus_position=None,
     filter_wheel=None,
     on_event=None,
+    debayer=True,
 ):
     saved = []
 
@@ -30,5 +31,5 @@ async def capture_saved(
         purpose=purpose,
         focus_position=focus_position,
     )
-    await runner.run(SequencePlan(exposure, 1, output, target))
+    await runner.run(SequencePlan(exposure, 1, output, target, debayer=debayer))
     return saved[0]

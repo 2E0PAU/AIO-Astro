@@ -1,6 +1,7 @@
 """Exercise visible Qt controls and preparation/capture ownership using generated stars."""
 
 import asyncio
+import os
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -20,6 +21,9 @@ from aio_astro.gui.window import MainWindow
 
 
 def main():
+    assert os.environ.get("AIO_ASTRO_CONFIG_DIR"), (
+        "Set AIO_ASTRO_CONFIG_DIR (never the real config)"
+    )
     output = Path(sys.argv[1])
     app = QApplication([])
     app.setQuitOnLastWindowClosed(False)

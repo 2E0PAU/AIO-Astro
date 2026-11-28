@@ -365,7 +365,7 @@ def test_sip_and_reference_frame_are_preserved(tmp_path):
     assert actual.separation(expected).arcsec < 1e-6
 
 
-def test_plate_solving_desktop_workflow(astap_peer, tmp_path):
+def test_plate_solving_desktop_workflow(astap_peer, tmp_path, desktop_env):
     result = subprocess.run(
         [
             sys.executable,
@@ -374,7 +374,7 @@ def test_plate_solving_desktop_workflow(astap_peer, tmp_path):
             str(astap_peer.executable),
             str(astap_peer.database_directory),
         ],
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+        env=desktop_env,
         capture_output=True,
         text=True,
         timeout=60,

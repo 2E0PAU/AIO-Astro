@@ -22,6 +22,7 @@ flowchart TD
 | Package | Responsibility |
 | --- | --- |
 | `domain` | Validated models, camera capabilities, errors and equipment protocols |
+| `domain/optics.py`, `domain/sites.py` | Optical trains (telescope, modifier, sensor, binning, mounting) with FOV/scale maths; observing sites with mount provenance |
 | `adapters/alpaca` | HTTP, management, discovery, camera settings/capture, telescope, filter and switch operations |
 | `adapters/asi` | Native USB ctypes ABI, owned SDK subprocess, bounded calls, camera settings/capture |
 | `adapters/eaf.py`, `adapters/eaf_worker.py`, `adapters/alpaca/focuser.py` | Absolute focus movement/readback, native EAF isolation and preserved Alpaca connection ownership |
@@ -29,14 +30,23 @@ flowchart TD
 | `adapters/phd2.py` | TCP lifecycle, JSON-RPC correlation, event routing and settling |
 | `adapters/simulator.py` | Explicitly simulated equipment for development |
 | `services` | Equipment ownership, capture orchestration, FITS, profiles, mount pointing policy |
+| `services/json_store.py`, `services/sites.py`, `services/optics.py` | Config directory (`AIO_ASTRO_CONFIG_DIR`), atomic versioned JSON, saved sites and optical trains |
+| `paths.py` | Prepared ASTAP/ZWO/EAF runtime lookup: `$AIO_ASTRO_VENDOR_DIR`, packaged bundle, checkout downloads, config directory |
 | `services/colour.py`, `services/fits_images.py` | Linear Bayer reconstruction, RGB axes and untouched source mosaics |
 | `services/star_quality.py`, `services/registration.py`, `services/live_stack.py` | Star measurements, rigid registration, linear accumulation and atomic stack export |
 | `services/solve_images.py`, `services/plate_solving.py`, `sky/solution.py` | Source-preserving solve input, deadlines/provenance/export and celestial WCS validation |
 | `services/autofocus.py`, `services/focus_curve.py`, `services/focus_session.py` | Independent focus ownership, matched-star HFR sweep, bracketed convex fit, fresh verification and guarded restoration |
 | `services/centering.py`, `sky/pointing_correction.py`, `services/preparation_guiding.py` | Fresh-image identity, bounded offset slews, verification and PHD2 pause/readback/settle |
+| `domain/exposure_presets.py`, `services/exposure_ladder.py`, `sky/field_rotation.py` | Evidence-backed exposure presets validated against driver limits; EXPOSURE_TEST ladder captures, measurements, recommendation and JSON report; alt-az field-rotation limit (see [Seestar guide](SEESTAR.md)) |
 | `sky` | Catalog/search, proper motions, AltAz/reference-frame transforms and vectorized scenes |
+| `sky/projection.py`, `sky/scene.py` | Unit-vector frames, view state, equidistant/stereographic projection, pan/zoom; scenes with horizon and ICRS vectors and a fitted frame rotation |
+| `sky/ephemeris.py`, `sky/planner.py` | Offline Sun/Moon/planet positions, twilight and Moon events; grouped, scored target planning for one night |
 | `data` | Licensed offline HYG/OpenNGC catalogs, constellation and Milky Way assets |
 | `gui` | Focused panels, chart rendering, background task ownership and user actions |
+| `gui/chart.py`, `gui/chart_render.py`, `gui/atlas_*.py` | Interactive atlas widget, vectorized QPainter renderer, atlas symbols and style |
+| `gui/sky.py`, `gui/sky_controller.py`, `gui/site_panel.py`, `gui/fov_panel.py`, `gui/tonight_panel.py`, `gui/altitude_plot.py` | Sky atlas workspace and its threaded loading, planning, persistence and object curves |
+| `gui/exposure_presets.py`, `gui/exposure_ladder.py`, `gui/ladder_controller.py`, `gui/rotation_advisory.py` | Preset combo that fills pending edits only; ladder panel/workflow on the capture reservation; 30 s Capture field-rotation advice |
+| `gui/paint_safety.py` | Exception-safe painting for plot widgets (no exception leaves `paintEvent`) |
 | `cli.py` | Desktop startup and a headless simulator workflow |
 
 `Camera`, `Guider`, `Focuser` and `Mount` are structural protocols rather than base classes. A service
@@ -127,8 +137,9 @@ until the user reconnects.
 Targets carry ICRS right ascension in hours and declination in degrees. Observatory
 longitude is east positive. AltAz transforms use the requested aware UTC time,
 bundled IERS data, and zero atmospheric pressure for a geometric horizon. The chart
-is a zenith-centred equidistant projection with east left, with zoom/pan applied as
-a presentation transform. HYG ICRS/J2000 positions receive first-order tangential
+projects unit vectors in a horizon (alt-az) or equatorial (ICRS) frame with an
+equidistant or stereographic projection, east left; the default zenith equidistant
+view reproduces the 0.7 chart exactly. HYG ICRS/J2000 positions receive first-order tangential
 proper motion for the requested epoch; radial perspective/distance corrections are
 omitted. OpenNGC positions are fixed catalog coordinates.
 
@@ -175,11 +186,31 @@ supported through external INDIGO drivers exposed by its Alpaca agent.
 ## Chart data and rendering
 
 CatalogIndex searches normalized aliases, preferring exact matches. A list model
-presents at most 250 results from 132934 objects. SkyController computes complete
-snapshots in a worker thread. Scene arrays contain projected objects, reference
-lines, constellation labels, and an inverse-projected Milky Way texture. Rendering
-only applies viewport transforms and draws those prepared values; it performs no
-astronomical transforms or network I/O in paintEvent.
+presents at most 250 results (Sun, Moon and planets first) from 132,997 objects.
+SkyController builds complete scenes in a worker thread: per-object exact Astropy
+alt/az, horizon and ICRS unit vectors (proper motion applied), reference lines and
+labels in both frames, the Sun/Moon/planets, the solar altitude and an orthonormal
+horizon-to-ICRS rotation fitted (Kabsch/SVD) to Astropy transforms of 200 directions.
+Lines and the Milky Way use that rotation (within 25″); objects keep their exact
+positions. Refresh requests coalesce, and a generation guard drops a scene superseded
+by a newer one.
+
+The renderer only projects prepared vectors for the current `ViewState` (frame,
+projection, centre, zoom), culls with NumPy and draws visible survivors; it performs no
+astronomical transforms or I/O in `paintEvent`. The Milky Way texture is sampled by
+inverse projection of a low-resolution raster. Painting is exception safe: a failure
+is logged once and shown as a message, and the painter is always ended, because an
+exception escaping `paintEvent` with an active painter crashes the macOS backing store.
+`set_scene` is atomic.
+
+FOV frames are built on the sphere from the anchor, the train's field and a position
+angle (fixed for equatorial trains; parallactic angle plus the frame angle for alt-az
+trains). Saved sites and optical trains are versioned JSON written atomically in the
+config directory; damaged files are never overwritten. Tonight's planning, object
+altitude curves and store writes run in threads; results are applied only when still
+current. Solar-System bodies are recomputed with `ephemeris.body_target` for the
+mount's reported site at the actual UTC before any slew, sync or centring; the Sun is
+refused. See [Sky atlas](SKY_ATLAS.md).
 
 The Milky Way raster derives from five upstream contour levels. The build script
 handles winding rings enclosing a celestial pole, RA wrapping, and polygon holes.

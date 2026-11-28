@@ -21,12 +21,14 @@ from PySide6.QtWidgets import (
 
 from aio_astro.adapters.eaf import default_eaf_path
 from aio_astro.domain.preparation import AutofocusOptions
+from aio_astro.gui.paint_safety import PaintErrorLog, paint_safely
 
 
 class FocusCurve(QWidget):
     def __init__(self):
         super().__init__()
         self.samples, self.fit = [], None
+        self.paint_errors = PaintErrorLog("Focus curve")
         self.setMinimumSize(300, 220)
 
     def clear(self):
@@ -34,7 +36,9 @@ class FocusCurve(QWidget):
         self.update()
 
     def paintEvent(self, event):
-        painter = QPainter(self)
+        paint_safely(self, self._paint, self.paint_errors)
+
+    def _paint(self, painter: QPainter) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.fillRect(self.rect(), QColor("#080d14"))
         painter.setPen(QColor("#9aafc3"))

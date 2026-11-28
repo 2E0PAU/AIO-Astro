@@ -1,7 +1,6 @@
 """Absolute asynchronous focus adapters: HTTP ownership and actual native ABI."""
 
 import asyncio
-import os
 import shutil
 import subprocess
 import sys
@@ -295,10 +294,10 @@ async def test_eaf_optional_fields_and_hand_control(eaf_library, monkeypatch, fl
         await device.disconnect()
 
 
-def test_focus_desktop_workflow(tmp_path):
+def test_focus_desktop_workflow(tmp_path, desktop_env):
     result = subprocess.run(
         [sys.executable, str(Path(__file__).with_name("focus_desktop_smoke.py")), str(tmp_path)],
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+        env=desktop_env,
         capture_output=True,
         text=True,
         timeout=60,

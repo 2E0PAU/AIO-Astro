@@ -1364,3 +1364,331 @@ Staged publication review addendum:
   original whitespace from Git's style check. Removed one trailing blank line in
   project metadata. Re-staged vendor files and verified indexed bytes against the
   working originals before committing; upstream materials were not reformatted.
+
+## 2026-11-17/18 — 0.8.0 Sky Atlas, saved sites, Tonight's best targets, FOV frames, Python 3.14
+
+Requirements (Peter):
+- Far more interactive, professional Sky Atlas; saved standard observing sites from manual entry
+  or read from the mount; "Tonight's best targets" from the site, GROUPED into Solar system and
+  Deep sky (galaxies, emission nebulae, nebulae, planetary nebulae, SNR, open/globular clusters);
+  selectable FOV frames for his trains; later: a standalone one-file macOS program; install uv,
+  fix PATH issues, update Python.
+- Equipment (confirmed): Seestar S30 Pro (alt-az AND EQ mode on a wedge); Meade LX200 10" f/6.3
+  (1600 mm) on an EQ6 Pro; WO GT71 + 0.8x flattener/reducer he calls "Flat 2A" (~336 mm), the same
+  reducer also used on the LX200 via a home-made adapter (~1280 mm, nominal); ASI2600MC Pro (deep
+  sky), ASI662MC (planetary, mainly LX200); Tele Vue Powermate 2.5x (nominal).
+
+Decisions:
+- Shared design spec (scratchpad SKY_ATLAS_SPEC.md, revisions 1-4) drove sectioned implementation.
+  Unit vectors for both frames; horizon longitude = -azimuth so one east-left/pole-up formula
+  serves both; default view reproduces the 0.7.0 chart mapping exactly.
+- Data rebuilt deterministically from pinned, sha256-verified sources: OpenNGC sizes/PA/surface
+  brightness/constellation, OpenNGC addendum (M45, M40, Caldwell 9/14/41/99, Horsehead, HCG ...),
+  d3-celestial constellation boundaries; computed ecliptic and galactic equator; credits updated.
+  Unchanged build verified byte-identical first. 132,997 objects.
+- Categories come only from OpenNGC types (no hand reclassification): M8/M16/M17/M20/California
+  are OpenNGC "Neb" and therefore list under Nebulae, not Emission nebulae.
+- Optical trains carry Mounting (equatorial = fixed sky PA; alt-az = frame square to horizon via
+  parallactic angle) and nominal focal modifiers (dashed frames). Saved sites record provenance
+  (manual/mount, mount name, capture time, elevation source incl. Seestar configured fallback).
+  Saved sites only affect planning/chart; hardware keeps actual UTC + mount site/frame.
+- Sun slew/sync refused; Moon/planets recomputed with body_target(mount site, actual UTC) for
+  slew/sync/centring. Planet magnitudes are not invented (None).
+- Real user crash (SIGSEGV in QBackingStore::flush) traced to an exception inside paintEvent with
+  an active QPainter while the build was half-landed; every custom paintEvent now goes through
+  exception-safe painting (gui/paint_safety.py) and renderer set_scene is atomic.
+- New src/aio_astro/paths.py: vendor runtime lookup = $AIO_ASTRO_VENDOR_DIR -> frozen bundle ->
+  checkout vendor/*/downloads/runtime -> config_dir()/vendor; adapters use it.
+- Python 3.14 is now the pinned default (requires-python >=3.12,<3.15; CI 3.12/3.13/3.14). 3.14
+  passed the full suite on 0.7.0 and 0.8.0; qasync emits an asyncio.iscoroutinefunction
+  deprecation (removal in 3.16). Python 3.15 not supported by Astropy yet.
+- Environment: uv 0.13.9 installed at ~/.local/bin (Astral installer; no Homebrew); ~/.zshenv puts
+  it on PATH for every zsh and dedupes PATH; ~/.local/bin/aio-astro launcher runs
+  `uv run --locked --project ~/Documents/GitHub/AIO-Astro aio-astro`.
+
+Verification actually run (before review fixes):
+- Independently with ~/.local/bin/uv on Python 3.13 then 3.14.10: `uv run ruff check .` passed;
+  `uv run ruff format --check .` 186 files formatted; `uv lock --check` passed;
+  `uv run pytest -q` 575 passed, 55 skipped (skips = Qt child-process tests counted in the
+  parent plus opt-in real ASTAP trials). Offscreen screenshots reviewed (atlas views, M31 8 deg
+  with GT71/Seestar frames, Jupiter with LX200+Powermate frame, Seestar alt-az vs EQ on M42).
+- No physical equipment was opened or moved. No commits, pushes or releases.
+
+Remaining at this point: adversarial review fixes in progress (profile load could overwrite the
+default saved site; Tonight columns hidden at 1180/1440; FOV frame discoverability/persistence;
+safety/astronomy findings under verification); standalone macOS .app packaging (PyInstaller,
+frozen worker dispatch for `python -m` SDK workers, vendor licence check before bundling).
+
+## 2026-11-18 — Sky atlas review fixes (confirmed findings)
+
+Requirements: apply the confirmed adversarial-review findings with minimal fixes and a test
+that would have caught each; no Qt in domain/services/sky; lint and full suite must pass.
+
+Decisions and changes:
+- Solar avoidance (new services/solar_safety.py): every MountControl.point (slew and sync),
+  MountControl.correct, CenteringRunner state check and PreparationController.actual_target
+  refuses the Sun by name and any direction within SOLAR_AVOIDANCE_DEG = 20° of the Sun at the
+  actual UTC for the mount's reported site. SkyController computes the current-UTC Sun on each
+  scene refresh; SkyPanel.sun_reason disables Slew/Sync/Use (menu and button) near it.
+- Sync is never offered for, and MountController.point(sync=True) refuses, right-clicked chart
+  positions (SYNC_CHART_POSITION_REASON).
+- Centring: CenteringRunner.run(target_now=...) recomputes a moving target at the start of
+  each iteration and after each solve; preparation recomputes after autofocus and passes
+  actual_target as the provider. PreparationController.run returns the plan used; capture
+  uses it. FITS for Sun/Moon/planet targets omit OBJRA/OBJDEC (COMMENT explains).
+- hardware_target and PreparationController take injectable clocks for deterministic tests.
+- Milky Way lookup wraps np.mod's == cols edge (index 1441 crash at RA ≈ 12h00m30s).
+- Failed chart paints clear hit-test state; clicks/hover/menus do nothing while paint_error.
+- Catalog pre-cull widened by each object's semi-major axis (LMC/SMC outlines stay drawn).
+- Constellation figures densified along great circles (densify_great_circle); boundaries keep
+  RA/Dec-linear densify.
+- Seestar IMX585 preset is portrait 2160 × 3840 (as the device writes NAXIS1 × NAXIS2).
+- night_for samples 24 h from the site's local mean solar noon (longitude), not the display
+  zone's civil noon; planner notes a zone > 4 h from solar time and only gives the polar
+  "does not rise or set" note when the span really starts/ends dark.
+- SitePanel.set_observatory (profile load) clears name/combo, resets zone to system and horizon
+  to 0; Save asks before replacing a saved site whose values differ.
+- Tonight: Target stretches; Rank, Target, Score, Max alt, Hours, Best shown by default (header
+  menu shows Type/Mag/Size/Moon/Framing); summary moved above the tree; min height 640;
+  mark_stale while busy is kept and shown when the plan arrives; horizon-limit edits mark the
+  plan stale and redraw the selected curve (no scene refresh).
+- "Show in atlas at best time" centres only on the scene for the requested time.
+- FOV discoverability: atlas_frames.json (services/frame_state.py, versioned/atomic/refuses to
+  overwrite damaged) remembers ticks, angle and anchor; first run ticks DEFAULT_FRAME_TRAIN
+  (GT71); frames too small for a label get an 18 px marker box and short name; Frames hint;
+  ticked boxes are amber with a drawn tick (CheckTickDelegate).
+- tests/conftest.py desktop_env fixture confines every desktop smoke subprocess to
+  tmp/config and drops AIO_ASTRO_VENDOR_DIR; the three smokes assert the variable is set.
+- The sky-panels Qt child destroys leftover top-level widgets at module teardown (PySide
+  interpreter-shutdown cleanup crashed the child after all tests passed).
+
+Verification actually run: see the end of this session's report (ruff check, ruff format
+--check, full pytest). No physical equipment opened or moved; nothing committed.
+
+### Addendum — adversarial review results (2026-11-18)
+
+Six review lenses (safety, astronomy, robustness, persistence, UX, tests) with a skeptic verifier
+per lens; one fixer applied every confirmed finding plus a lead override (FOV frames must be
+discoverable — Peter's explicit report). 19 confirmed + 1 lead finding fixed, none left open;
+rejected: symlinked config replacement, shutdown cancelling queued saves (thread still completes),
+capture-target interlock (pre-existing), editor preset nominal flag, UX F1 (overridden by lead).
+Key fixes:
+- Solar avoidance at service level (services/solar_safety.py): MountControl.point/correct and
+  centring refuse the Sun by name AND any direction within 20° of the Sun at actual UTC from the
+  mount's reported site; chart-position Sync refused (cannot have been centred).
+- Moving-target centring: target recomputed every centring iteration/after each solve; FITS for
+  body targets omit fixed OBJRA/OBJDEC.
+- Milky Way texture RA-seam IndexError (chart failed to paint at some views) fixed; failed paints
+  clear stale hit-test state.
+- Seestar S30 Pro sensor is portrait 2160×3840 (matches its FITS NAXIS1×NAXIS2).
+- Constellation figures densified along great circles; night window anchored to the site's solar
+  noon, not the display zone; large outlines kept when the view is inside them.
+- Loading a setup profile no longer lets Save overwrite the default saved site (name cleared,
+  confirmation before replacing a saved site with different values).
+- Tonight: key ranking columns visible at 1180 px, summary visible, stale marking while planning and
+  on horizon change. Frames: ticked trains/angle/anchor persisted (atlas_frames.json), first run
+  ticks the GT71 deep-sky train, small frames drawn as labelled markers, visible tick indicator.
+- Tests: tests/conftest.py desktop_env isolates every desktop subprocess (AIO_ASTRO_CONFIG_DIR);
+  new tests/test_hardware_targets.py; mutation-checked regression tests for the fixes.
+
+Verification actually run after fixes (independently, ~/.local/bin/uv, Python 3.14.10):
+`uv run ruff check .` passed; `uv run ruff format --check .` 190 files formatted;
+`uv lock --check` passed; `uv run pytest -q -rs` 605 passed, 68 skipped (63 Qt tests executed in
+child processes and reported via their parent tests; 5 opt-in real-ASTAP trials). Sky-atlas desktop
+smoke run offscreen; 1180 Tonight and Frames screenshots reviewed. No physical equipment used.
+
+Remaining: standalone macOS app packaging; physical validation (mount site read, planet slews,
+solar avoidance with real hardware, Seestar orientation in both modes).
+
+### Addendum — Seestar S30 Pro exposure presets, exposure ladder, solve height (2026-11-18)
+
+Request: Peter could not get Seestar exposure/gain right for capture and plate solving; wanted default
+exposure/gain combinations and longer-than-60 s exposures in steps.
+Evidence (read-only, Peter's files):
+- Seestar app exports (/Users/pete/Astro Images, 599 files): every sub 60 s, GAIN 200, LP, EQMODE 1,
+  FOCALLEN 160, BIAS ≈1109; 60 s sky only ~200–400 ADU above bias, saturation ≤3e-5.
+- Peter's AIO Astro captures (~/Pictures/AIO-Astro/2026-10-27): 2 s gain-200 LP centring frames solve
+  offline (ASTAP d80, 3.68″/px) at field height 3.0–4.6° but fail at 2.24°/2.6°; panel default was 1°.
+  Root cause of centring failures = image height, not gain. 0.08 s frames (18 Oct) never solve.
+- Live capabilities (2026-10-18 log): gain 0..600, exposure 30 µs..2000 s.
+Delivered (spec: scratchpad SEESTAR_EXPOSURE_SPEC.md; build + 2 reviewers + fixer workflow):
+- domain/exposure_presets.py: 13 S30 Pro telephoto presets (gain 200 except a gain-100 300 s option):
+  solve 2 s/5 s, autofocus 2 s, alt-az 10/20/30 s, EQ 60 s, experimental EQ 90–300 s; capability-
+  validated; fill pending edits only (explicit Apply unchanged; verified no PUT before Apply).
+- services/exposure_ladder.py + GUI: one frame per step with applied settings, OBSPURP=EXPOSURE_TEST,
+  excluded from live stack, star/HFR/eccentricity/background/saturation per step, JSON report,
+  conservative recommendation; analyse_stars gained a limit parameter (default 500 unchanged).
+- sky/field_rotation.py: alt-az rotation rate/limit (rate = −dq/dt, verified vs Astropy) shown as an
+  advisory in Capture for alt-az trains.
+- Plate solving: Seestar telephoto connect sets image height from the portrait Seestar train (3.986°)
+  when still at default; "Use optical train" button; resets when another camera connects.
+- docs/SEESTAR.md. Review: 4 safety + 5 correctness findings, all reproduced and fixed.
+- Prepared runtimes copied (identical, originals untouched) from ~/AIO-Astro/AIO-Astro/vendor/*/
+  downloads/runtime to ~/Library/Application Support/AIO Astro/vendor/<c>/runtime with licences;
+  default paths now resolve there; blind ASTAP solve from the new location passed (3.679″/px, 3.92°).
+- Note: the build agent ran git stash/pop on the uncommitted tree; verified intact afterwards.
+Verification (independent, ~/.local/bin/uv, Python 3.14.10): ruff check passed; ruff format --check
+203 files; uv lock --check passed; pytest 678 passed, 68 skipped (63 Qt child-process, 5 opt-in ASTAP).
+No physical equipment commanded. Remaining: field test of presets/ladder on the real Seestar (EQ wedge
+and alt-az), standalone .app packaging, commit.
+
+## 2026-11-21 — Spacecraft in the targets list, chart and solved fields
+
+Request: add the major space probes (Voyager 1 & 2, New Horizons, "the Pathfinder probes" —
+interpreted as Pioneer 10 & 11 — and other interesting ones) to the targets list, even if
+practically invisible, so Peter can see where they are and say "this probe is also in this image".
+
+Decisions:
+- 19 deep-space probes with JPL Horizons coverage spanning now: Voyager 1/2, New Horizons,
+  Pioneer 10/11, JWST, Euclid, Gaia, Europa Clipper, JUICE, Lucy, Psyche, Juno, Parker Solar
+  Probe, Solar Orbiter, BepiColombo, OSIRIS-APEX, Hera, Hayabusa2. Earth orbiters (Hubble/ISS)
+  excluded (need fresh elements). Mars Pathfinder is a lander, not a probe in flight.
+- Offline: bundled data/spacecraft.json.gz (1.0 MB), geometric GEOCENTRIC ICRF states (TDB) from
+  Horizons, fetched 2026-11-21, 2020-01-01..2040-01-01 or shorter mission coverage; adaptive
+  12 h→30 min→5 min→1 min→10 s sampling, greedy cubic-Hermite thinning to 0.1″ (or 5 m); max
+  error recorded per probe (all ≤ 0.155″). First version stored barycentric states, which made
+  Astropy's few-km epv00 Earth error visible at the Europa Clipper flyby (2026-12-03); geocentric
+  storage cancels it. No extrapolation: a probe disappears outside its data
+  (SpacecraftCoverageError with the covered dates). No brightness modelled.
+- Runtime (sky/spacecraft.py, sky/ephemeris.py): light-time iteration, then Astropy ICRS→AltAz with
+  distance (parallax, aberration), re-expressed as star-like ICRS direction like planets.
+  BodyPosition kind "Spacecraft" (+ light_time_s); solar_system() = planets + covered probes (scene
+  uses it); body_target/body_position accept probes; is_body_name() replaces `in BODY_NAMES` in
+  storage (no OBJRA/OBJDEC), preparation and rotation advisory; spacecraft_altitudes() per-sample
+  for altitude curves (flybys). Slews/centring recompute probes for the mount site at actual UTC;
+  solar avoidance unchanged. Tonight planner does not rank spacecraft.
+- GUI: lavender diamond glyph (teal was confusable with planetary nebulae), own "Spacecraft" layer,
+  search by name/alias (Webb, OSIRIS-REx, Hayabusa 2…), details card (distance, light time, Sun
+  angle, mission note, Horizons source/coverage/interpolation error). Hit test: a probe beats a
+  planet only when clearly closer (Juno sits on Jupiter).
+- Plate solving: services/field_bodies.py lists Sun/Moon/planets/probes inside the solved WCS at
+  mid-exposure (DATE-AVG, else DATE-OBS + EXPTIME|EXPOSURE/2; TIMESYS UTC/TT/TAI/TDB), using FITS
+  SITELAT/SITELONG (Seestar has them) else geocentric with per-body parallax bound ("possibly in
+  field"). Refuses a source whose SHA-256 changed since the solve. AIO's own FITS record no site.
+
+Changed/added: sky/spacecraft.py, sky/ephemeris.py, sky/scene.py, services/field_bodies.py,
+services/storage.py, gui/{atlas_style,atlas_symbols,chart_render,sky,sky_controller,
+plate_solving_controller,preparation_controller,rotation_advisory}.py,
+scripts/build_spacecraft_data.py, data/spacecraft.json.gz, data/README.md, THIRD_PARTY_NOTICES.md,
+README.md, docs/SKY_ATLAS.md; tests test_spacecraft.py, test_field_bodies.py,
+data/horizons_spacecraft_observer.json (independent Horizons OBSERVER astrometric RA/Dec from
+Greenwich), plus updates to test_sky_scene, test_storage, test_hardware_targets, test_atlas_render.
+
+Verification actually run (~/.local/bin/uv, Python 3.14.10): ruff check passed; ruff format --check
+208 files; uv lock --check passed; pytest 707 passed, 69 skipped (Qt child-process + opt-in ASTAP).
+Topocentric agreement with Horizons ≤ 0.071″ for all 10 reference cases incl. Europa Clipper at
+7,800 km. Offscreen chart renders reviewed (L2 region, Juno beside Jupiter). No equipment used.
+
+Remaining: optionally record SITELAT/SITELONG/SITEELEV in AIO captures (from mount site) so field
+checks are topocentric; periodic data rebuild as mission predictions update (Hera ends
+2027-01-13, Hayabusa2 2027-01-29, BepiColombo MPO 2027-04-11); standalone .app packaging; commit.
+
+## 2026-11-21 (later) — Planetary moons, rings, planet markings and lunar features
+
+Request: add planetary moons to the targets list; planet rings with their tilt ("angular
+visibility"); planet surface detail such as the Great Red Spot position/visibility; Mars ice-cap
+visibility; lunar craters etc.
+
+Decisions:
+- Moons: 20 (Phobos, Deimos; Galileans; Mimas…Iapetus; Ariel, Umbriel, Titania, Oberon,
+  Miranda; Triton). Bundled data/satellites.json.gz (782 KB) from JPL Horizons planet-centred
+  states (500@<planet>), 2020-01-01..2036-01-01, fetched 2026-11-21. Stored as a reference circle
+  (mean plane, radius, uniform phase) plus Chebyshev radial/along/normal departures per segment
+  (1–8 orbits, lowest degree within margin), integer-quantised. Every fit checked after
+  quantisation against all fetched states and a separate 997-min Horizons grid; max error 0.14″
+  (Io). Gotcha: planet-centred offsets contain the planet's wobble from its other moons (Jupiter
+  ~84 km Ganymede/~20 km Io; Saturn ~290 km Titan), so Ganymede/Callisto sample on Europa's grid,
+  Hyperion on half Titan's, Iapetus on Titan's; degree capped at ¾ of samples (higher overfits
+  between samples). Moon apparent position = app's planet vector + offset at the moon's emission
+  time, so moons sit exactly relative to the drawn planet (≤ 0.04″ vs Horizons OBSERVER offsets).
+  Kind "Planetary moon", BodyPosition.parent/view/magnitude (Horizons V(1,0), no phase term).
+  Transit/occultation/eclipse and shadow-on-disc via ray–spheroid geometry (sky/disc.py).
+- Discs: sky/disc.py IAU WGCCRE rotation models (Moon series, Mars 2009 form, Jupiter System
+  III + traditional I/II rates, Neptune 2015), DiscGeometry (pole PA, CM, sub-Earth/solar
+  latitude, oblate outline, phase lune, limb-clipped surface regions, ring ellipses). Verified
+  against a new Horizons fixture (tests/data/horizons_disc_geometry.json, 8 bodies × 2 dates):
+  CM ≤ 0.06° (Moon 0.15°), latitudes 0.05°, pole PA (true-of-date) 0.05°. System II/III
+  conversion matches the BAA Report no. 4 pairs; Mars Ls matches Mars24's worked example and
+  MY38 start; Saturn ring-plane crossing 2025-03-23.
+- Features (sky/features.py): NSSDCA ring radii (Saturn C/B/Cassini/A filled; Jupiter main,
+  Uranus epsilon, Neptune Adams as faint dashed outlines). GRS from a measured System II
+  longitude + drift; default BAA Jupiter Section Report no. 4 (79° on 2025-12-01, +0.8°/30 d),
+  flagged "extrapolated" after 90 days; user can set it (Jupiter right-click → Great Red Spot
+  position…; services/grs_store.py, config great_red_spot.json, refuses to overwrite a damaged
+  file). GRS transits for 24 h with Jupiter altitude. Belts schematic. Mars: perennial caps only
+  (approximate sizes); seasonal caps described by Ls, not drawn (no published edge curve found
+  quickly — not invented). Moon: 839 IAU/USGS Gazetteer features (public domain;
+  scripts/build_lunar_features.py → data/lunar_features.json.gz), libration, colongitude,
+  near-terminator relief list.
+- GUI: gui/planet_render.py draws resolved discs (≥ 6 px radius) with true orientation, phase,
+  rings far/near halves, markings, moon shadows; lunar rings/names by zoom. New layers "Planetary
+  moons" and "Planet and lunar detail". Moons hidden when merged with the planet, not drawn when
+  occulted, hollow when eclipsed. MAX_ZOOM raised 6000 → 60000 (~15″ field) so Mars/Jupiter fill
+  the chart. Details card via sky/body_notes.py. Altitude curves via satellite_altitudes().
+  Plate-solve field check lists moons with transit/occulted/eclipsed state.
+
+Finding NOT fixed (pre-existing, outside this request): Astropy's offline builtin planet
+ephemeris is 18–28″ off Horizons for Jupiter/Saturn (≈5″ Mars, Uranus, Neptune; Moon 2–7″) in
+2026–27. Moons inherit the planet's absolute offset. Fix would be bundling Horizons planet
+positions like the moons — offered to the user.
+
+Changed/added: sky/{satellites,disc,features,body_notes}.py, sky/ephemeris.py, sky/projection.py
+(MAX_ZOOM), services/{grs_store,field_bodies}.py, gui/{planet_render,grs_dialog}.py,
+gui/{chart_render,sky,sky_controller,atlas_style}.py, scripts/build_satellite_data.py,
+scripts/build_lunar_features.py, data/{satellites,lunar_features}.json.gz, data/README.md,
+THIRD_PARTY_NOTICES.md, README.md, docs/SKY_ATLAS.md; tests/test_disc.py,
+tests/data/horizons_disc_geometry.json, updates to test_spacecraft, test_sky_scene,
+test_field_bodies, test_atlas_render.
+
+Verification actually run (~/.local/bin/uv): ruff check passed; ruff format --check 218 files;
+uv lock --check passed; pytest 737 passed, 70 skipped (Qt child-process + opt-in ASTAP); Qt render
+module run directly in offscreen mode (resolved-disc test passed). Offscreen renders reviewed:
+Jupiter (belts, GRS at predicted 04:27 UTC transit, Io transit + shadow 2026-11-22 12:00 UTC),
+Saturn rings (south face, near half over the globe), Mars (phase, north cap), Moon (libration,
+names). No equipment used; nothing committed.
+
+Remaining: optional Horizons-based planet positions; seasonal Mars cap model if a citable curve
+is found; ring/globe shadows on Saturn; moon data rebuild before 2036.
+
+## 2026-11-28 — Moon and planet positions from bundled JPL Horizons tables
+
+Request: fix the planet positions (Astropy's offline builtin ephemeris was 18–28″ off for
+Jupiter/Saturn in 2026–27; found while validating the planetary moons).
+
+Decisions:
+- New data/major_bodies.json.gz (298 KB, fetched 2026-11-28): Moon (301, geocentric), the
+  planets' body centres 199–899 (from the Solar-System barycentre, 500@0) and the Earth (399,
+  500@0), fetched 2000-01-01 → mid-2051 so whole segments reach 2050. Same reference-circle +
+  Chebyshev method and checks as the planetary moons (0.1″ tolerance; fits 0.006–0.062″).
+  scripts/build_satellite_data.py refactored (fetch takes command/centre; shared best_fit,
+  tolerance_of, retrieved_date); verified byte-identical moon items for Callisto/Titan/Iapetus.
+  New scripts/build_major_body_data.py imports it.
+- sky/major_bodies.py: barycentric_km (bundled where covered, else Astropy builtin) and
+  emitted_km (3 light-time passes). Gotcha: Astropy's offline barycentric Earth is ~117 km from
+  Horizons' (moved Mars 0.2″, Mercury/Venus ~0.13″). Planets are shifted by Astropy Earth −
+  Horizons Earth at the observation instant, so Astropy's Earth cancels in its ICRS→AltAz
+  transform; the Moon is geocentric + Astropy Earth (cancels likewise). The Sun stays builtin.
+- sky/ephemeris.py: _apparent now uses that path for every natural body (returns observer-
+  centred vectors, AltAz or geocentric GCRS, and per-body bundled flags); apparent_track() for
+  vectorised tracks (night Sun/Moon, satellite_altitudes, planner._body_horizontal). get_body is
+  no longer used. BodyPosition.source names the provenance (shown on the details card).
+- satellites.py: circle_series/parse_series shared with major_bodies.
+
+Measured against a new independent fixture (tests/data/horizons_major_bodies_observer.json,
+Horizons OBSERVER from Greenwich, 8 bodies × 5 dates 2001–2049): worst Moon 0.050″, planets
+0.004–0.033″ (builtin before: Saturn/Uranus 66″, Jupiter 39″, Mars 20″, Moon 7.4″). Planetary
+moons' absolute positions now ≤ 0.026″ (were 18–22″). Outside 2000–2050 the builtin fallback
+remains (can be ~1′ for outer planets) and the source text says so.
+
+Changed/added: sky/{major_bodies,ephemeris,satellites,planner}.py, gui/sky.py (source line),
+scripts/{build_major_body_data,build_satellite_data}.py, data/major_bodies.json.gz,
+data/README.md, THIRD_PARTY_NOTICES.md, README.md, docs/SKY_ATLAS.md; tests/test_major_bodies.py
+(new), test_ephemeris.py (Astropy comparison now only where Astropy is the source: the Sun,
+and 1995 for all bodies).
+
+Verification actually run (~/.local/bin/uv): ruff check passed; ruff format --check 221 files;
+uv lock --check passed; pytest 783 passed, 70 skipped. Offscreen Jupiter/Saturn renders
+reviewed. No equipment used; nothing committed.
+
+Remaining: the Sun is still Astropy builtin (accurate to ~0.02″, no change needed); rebuild the
+tables before 2050; Mars seasonal caps; ring/globe shadows.

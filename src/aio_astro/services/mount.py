@@ -9,6 +9,7 @@ from math import isfinite
 from aio_astro.domain.errors import DeviceError
 from aio_astro.domain.models import Target
 from aio_astro.domain.mount import Mount
+from aio_astro.services.solar_safety import require_clear_of_sun
 from aio_astro.sky.coordinates import horizontal
 from aio_astro.sky.mount_coordinates import for_mount, from_mount
 from aio_astro.sky.pointing_correction import corrected_command, separation_arcsec
@@ -39,6 +40,8 @@ class MountControl:
             # Planning-time sliders never affect hardware coordinates or horizon checks.
             now = self._clock()
             state = replace(state, observed_at=now)
+            # Solar avoidance uses the mount's own site and the actual command time.
+            await require_clear_of_sun([target], state.site, now)
             position = (await asyncio.to_thread(horizontal, [target], state.site, now))[0]
             limit = 0 if sync else self.minimum_altitude
             if position.altitude < limit:
@@ -83,6 +86,7 @@ class MountControl:
             if separation_arcsec(reported, measured) > 5 * 3600:
                 raise DeviceError("Solved field differs from mount telemetry by more than 5°")
             command = corrected_command(reported, measured, desired)
+            await require_clear_of_sun([desired, command], state.site, now)
             positions = await asyncio.to_thread(horizontal, [desired, command], state.site, now)
             if any(p.altitude < self.minimum_altitude for p in positions):
                 raise DeviceError(

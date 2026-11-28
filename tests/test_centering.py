@@ -185,3 +185,33 @@ async def test_correction_requires_unchanged_site_and_actual_current_mount_frame
     with pytest.raises(DeviceError, match="site/reference frame"):
         await MountControl(mount).correct(TARGET, TARGET, reference, maximum_correction_deg=2)
     assert not mount.commands
+
+
+async def test_moving_target_is_recomputed_for_every_measurement_and_correction(tmp_path):
+    """A Moon-like target drifts between iterations: each error and correction uses it fresh."""
+    drift = [replace(TARGET, name="Moon", dec_degrees=89.2641 - 0.002 * step) for step in range(8)]
+    calls = iter(drift)
+    provided: list[Target] = []
+
+    async def target_now():
+        provided.append(next(calls))
+        return provided[-1]
+
+    # The first frame is 0.1° off; the second lands on the target as recomputed then.
+    camera, mount, solver, runner = await setup([replace(TARGET, dec_degrees=89.1), drift[5]])
+    corrected: list[Target] = []
+    original = runner.control.correct
+
+    async def spy(desired, measured, reference, **options):
+        corrected.append(desired)
+        return await original(desired, measured, reference, **options)
+
+    runner.control.correct = spy
+    result = await runner.run(
+        TARGET, tmp_path, 0.48, CenteringOptions(settle_seconds=0), target_now=target_now
+    )
+    # Calls: preflight, iteration 1 start, after solve 1, iteration 2 start, after solve 2.
+    assert provided == drift[:5]
+    assert corrected == [drift[2]], "the correction aims at the target recomputed after solving"
+    assert result.corrections == 1
+    assert result.offset_arcsec == pytest.approx(separation_arcsec(drift[5], drift[4]), abs=0.01)

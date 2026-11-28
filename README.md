@@ -8,14 +8,14 @@ observatory planning, inspired by the workflows in
 **Status: development preview.** Capture FITS images, control an Alpaca mount and
 camera or direct-USB ZWO ASI camera, build live stacks with adjustable frame
 rejection, autofocus, capture/solve/centre a target, solve saved FITS locally with ASTAP,
-integrate PHD2, and plan observations
-with a complete bundled star chart.
+integrate PHD2, and plan observations in an interactive sky atlas with saved sites,
+tonight's best targets and field-of-view frames for your optical trains.
 Physical equipment validation is partial; see the roadmap's equipment matrix.
 
 ## Run on your Mac
 
-Use Python **3.12 or 3.13**. The project pins 3.13; the current Qt/asyncio integration
-is constrained to those versions. Install [uv](https://docs.astral.sh/uv/getting-started/installation/),
+Use Python **3.12, 3.13 or 3.14**. The project pins 3.14 (`.python-version`). Python 3.15 is
+not yet supported by Astropy, and qasync uses an asyncio API deprecated for removal in 3.16. Install [uv](https://docs.astral.sh/uv/getting-started/installation/),
 then run from this repository:
 
 ```sh
@@ -41,13 +41,22 @@ uv run aio-astro demo --frames 3 --seconds 0.1 --output ./captures
 uv run aio-astro demo --guided --dither-every 1 --output ./captures
 ```
 
-Without uv, create a Python 3.13 virtual environment and install the package:
+Without uv, create a Python 3.14 virtual environment and install the package:
 
 ```sh
-python3.13 -m venv .venv
+python3.14 -m venv .venv
 .venv/bin/python -m pip install -e .
 .venv/bin/aio-astro
 ```
+
+### Prepared runtimes
+
+Native SDKs (ZWO ASI, EAF) and the ASTAP solver are never downloaded by the application.
+Each is looked up in this order: `$AIO_ASTRO_VENDOR_DIR/<component>/runtime`, a packaged
+application's `vendor/<component>/runtime`, a source checkout's
+`vendor/<component>/downloads/runtime` (where the `scripts/prepare_*` tools write), then
+`~/Library/Application Support/AIO Astro/vendor/<component>/runtime`
+(components `astap`, `eaf`, `zwo`). Otherwise select the files in the app.
 
 ## Equipment and guiding
 
@@ -60,10 +69,18 @@ focuser, then connect. Other absolute focusers can use **Alpaca / INDIGO bridge*
 driver can be implemented; it is not claimed as supported by USB alone.
 See the [focusing guide](docs/FOCUSING.md) for setup, sweep options and validation limits.
 
+For the **Seestar S30 Pro** telephoto camera, **Camera & accessories** offers exposure
+and gain presets based on recorded Seestar data. They fill pending edits only, and you
+still press Apply. **Find my longest exposure** runs an exposure ladder to test subs
+longer than the Seestar app's 1-minute limit. In alt-az mode, Capture shows the
+field-rotation limit. Connecting the Seestar also sets the plate-solving image height
+to its ≈4° portrait field, which is why earlier centring frames would not solve. See
+the [Seestar guide](docs/SEESTAR.md).
+
 In **Capture**, optionally select **Autofocus before sequence** and/or
 **Capture, solve and centre target before sequence**. The separate **Capture, solve
 and centre target** button runs just the pointing workflow. Choose the intended
-target in Sky view, connect a tracking mount, and set image height/local solver
+target in the Sky atlas, connect a tracking mount, and set image height/local solver
 assets and correction limits in Plate solving. Each correction uses a fresh
 exposure and a further solve verifies it. Manual Sync retains its existing meaning.
 Preparation FITS are saved in an individual `preparation/` run directory; only
@@ -140,28 +157,68 @@ guide/dither command, because settle events do not carry request IDs. Capturing,
 finishing, cancelling, and closing this application leave PHD2 running; use **Stop
 guiding** when needed. PHD2 owns its equipment profile and calibration.
 
-## Sky view and images
+## Sky atlas and images
 
-Set your observatory latitude, east-positive longitude, and elevation in **Sky
-view**. The initial example is Greenwich. Use live UTC or a specified UTC planning
-time, then refresh. Connect an independent simulator or Alpaca telescope in
-**Mount control**; its reported site can be used in the chart.
+The **Sky atlas** tab is an interactive star atlas with saved observing sites,
+**Tonight's best targets** and field-of-view frames for your optical trains. See the
+[Sky atlas guide](docs/SKY_ATLAS.md) for every control, the planner's scoring and the
+FOV maths.
 
-The chart uses Astropy ICRS-to-altitude/azimuth transforms and an all-sky projection
-with north up and east left. Bundled data includes **119,625 HYG stars**, **13,309
-OpenNGC entries**, constellation lines/names, an equatorial grid and a five-level
-**Milky Way outline overlay**. Scroll to zoom, drag to pan, reset to the all-sky
-view, toggle layers, or search common names and HIP/HD/HR, Messier, NGC and IC
-identifiers. Dimmer objects appear as you zoom; the star magnitude control sets
-the maximum. The result list shows up to 250 matches from the full catalog.
+- **Views**: horizon (alt-az) or equatorial (RA/Dec) frames, equidistant or
+  stereographic projection; drag to pan, wheel or pinch to zoom about the cursor,
+  double-click to centre, arrow/+/−/0/C keys. Layers: Milky Way, constellation
+  lines and boundaries, equatorial and alt/az grids, ecliptic, galactic equator,
+  labels, deep-sky symbols at true size and angle, ground, below-horizon objects and
+  FOV frames. The status line shows RA/Dec and Alt/Az under the cursor.
+- **Sun, Moon and planets**: the Moon and planets from bundled NASA/JPL Horizons tables
+  for 2000–2050 (within 0.05″ of Horizons; Astropy's built-in ephemeris was up to 66″ off for
+  Saturn and Uranus), the Sun and other dates from Astropy's offline built-in ephemeris.
+  They can be searched, selected and planned like catalog objects. Zoomed in, discs show their true
+  orientation and phase: Saturn's rings at their current tilt (and the faint rings of
+  Jupiter, Uranus and Neptune), Jupiter's belts and Great Red Spot with transit times,
+  Mars's perennial polar caps and season, and the Moon's libration with 839 named features
+  from the IAU/USGS Gazetteer. See [Planets and the Moon](docs/SKY_ATLAS.md#planets-and-the-moon-up-close).
+- **Planetary moons**: 20 moons of Mars, Jupiter, Saturn, Uranus and Neptune from bundled
+  NASA/JPL Horizons orbits, drawn beside their planet with transits, occultations, eclipses
+  and shadows on the disc. They can be searched, selected and slewed to.
+- **Spacecraft**: Voyager 1 and 2, New Horizons, Pioneer 10 and 11, JWST, Euclid, Gaia,
+  Europa Clipper, JUICE, Lucy, Psyche, Juno, Parker Solar Probe, Solar Orbiter,
+  BepiColombo, OSIRIS-APEX, Hera and Hayabusa2. They use bundled NASA/JPL Horizons
+  trajectories with light-time-corrected topocentric positions, and can be searched,
+  selected and slewed to. Brightness is not modelled. See
+  [Spacecraft](docs/SKY_ATLAS.md#spacecraft).
+- **Saved sites**: name, latitude, east-positive longitude, elevation, IANA time zone and
+  a planning horizon limit, entered manually or read from the connected mount with its
+  provenance (mount, UTC time, and whether the elevation was reported or configured).
+  The ★ default is applied at start-up.
+- **Tonight's best targets** for the site and an optional optical train, grouped into
+  Solar system (Moon, planets) and Deep sky (galaxies, emission nebulae, nebulae,
+  planetary nebulae, supernova remnants, open and globular clusters), with altitude
+  curves, twilight and Moon.
+- **FOV frames** for editable optical trains: defaults cover the Seestar S30 Pro (alt-az
+  and EQ mode), the GT71 with its 0.8× Flat 2A reducer, and the LX200 10" with the
+  ASI2600MC Pro, ASI662MC, the reducer (nominal on the SCT) and a Powermate 2.5×.
+- **Time bar**: live UTC refreshed every 30 s, or a UTC planning time stepped by
+  ±10 min/±1 h, with the site's local time shown.
 
-Right-click a target in the chart or result list to **slew the telescope**. After
-physically centring a known target, right-click it to **sync the mount** to that
-target. Sync sends no slew command and does not plate-solve or verify centring.
-Supported actions depend on the driver's reported capabilities. The mount panel
-also provides tracking, park, unpark, abort, telemetry and a configurable minimum
-slew altitude. The cyan marker shows **Mount now**. Chart planning time never
-changes the time used for hardware commands.
+Bundled data includes **119,625 HYG stars**, **13,372 OpenNGC entries** (including 63
+from the OpenNGC addendum, such as M40, M45 and Caldwell objects), constellation
+lines, names and IAU boundaries, and a five-level **Milky Way outline**. Positions use
+Astropy ICRS-to-altitude/azimuth transforms with a geometric horizon. Search common
+names and HIP/HD/HR, Messier, Caldwell, NGC, IC and other identifiers; the result
+list shows up to 250 matches. Sites and optical trains are saved as versioned JSON in
+`~/Library/Application Support/AIO Astro/` (or `$AIO_ASTRO_CONFIG_DIR`).
+
+Right-click a target in the chart, search results or Tonight list to **slew the
+telescope**. After physically centring a known target, right-click it to **sync the
+mount** to that target. Sync sends no slew command and does not plate-solve or verify
+centring. Supported actions depend on the driver's reported capabilities. The mount
+panel also provides tracking, park, unpark, abort, telemetry and a configurable
+minimum slew altitude. The cyan marker shows **Mount now**. Saved sites and the chart
+planning time never change the site or time used for hardware commands: slews, syncs
+and centring recompute catalog proper motion, and the Moon and planets, for the
+mount's reported site at the actual current UTC. The Sun is never a slew, sync or
+capture target.
 
 Mount coordinates are converted explicitly between ICRS catalog positions and
 ASCOM J2000, J2050, B1950 or topocentric apparent equinox-based coordinates.
@@ -179,9 +236,9 @@ it does not implement direct serial motor control or native StarBook commands.
 
 The Milky Way is an attributed contour-based visual layer, rather than photographic
 survey imagery. Tangential stellar proper motion is applied from J2000; individual
-distance/radial perspective effects are omitted. The horizon is geometric, with no
-terrain mask. Dense survey catalogs beyond HYG, field-of-view overlays and survey
-imagery remain future work. Offline Earth-orientation data can produce accuracy
+distance/radial perspective effects are omitted. The horizon is geometric; the site's
+horizon limit is a single altitude for planning, not a terrain mask. Dense survey
+catalogs beyond HYG and survey imagery remain future work. Offline Earth-orientation data can produce accuracy
 warnings outside its useful date range. See [data credits and licenses](src/aio_astro/data/README.md).
 
 Colour cameras display and save colour by default. **Debayer Bayer images to
@@ -247,8 +304,11 @@ this still performs a fresh solve. Seestar estimates identify their undeclared
 coordinate frame and require review; they are never presented as measured WCS.
 
 Results show measured centre, scale, field dimensions and orientation. **Show
-measured field in Sky view** draws the solved outline; **Save WCS solution…**
+measured field in Sky atlas** draws the solved outline; **Save WCS solution…**
 writes a separate checksummed WCS/provenance file. Source FITS stays unchanged.
+The result also lists any Sun, Moon, planet, planetary moon or bundled spacecraft inside the measured
+field at the image's mid-exposure time, using the FITS site when recorded, or a
+geocentric check with its parallax bound otherwise.
 The solve has a deadline and Cancel; it sends no mount commands or uploads.
 
 ASTAP and D80/G05 data have been prepared locally in this workspace. On another
@@ -278,8 +338,9 @@ uv build
 Tests cover protocol envelopes and request encoding, UDP discovery against a local
 server, PHD2 with local TCP peers, image orientation, failed settling, concurrent
 sequence rejection, cancellation, FITS integrity, mount capability/state handling,
-slew/sync encoding and coordinate transforms, catalog/overlay geometry, saved
-profiles, native ASI ctypes/subprocess operations against a compiled C peer,
+slew/sync encoding and coordinate transforms, catalog/overlay geometry, sky
+projections, ephemeris and twilight, target planning, atlas rendering, saved
+profiles, sites and optical trains, native ASI ctypes/subprocess operations against a compiled C peer,
 live-stack alignment/rejection/data integrity, and desktop workflows in offscreen
 Qt processes. Focusing tests also compile a C++ EAF peer against the actual ZWO
 header, exercise matched-star sweeps and verification, and cover fresh-source
@@ -287,8 +348,8 @@ centring and guiding suspension. Native peer tests need C/C++ compilers; no
 hardware is required.
 Plate-solving tests use local CLI peers and analytic WCS cases. Optional real
 ASTAP/DSS trials are skipped by default and use cached assets without downloads.
-GitHub Actions is configured to run lint and tests on macOS with Python 3.12 and
-3.13; remote CI execution is separate from local verification.
+GitHub Actions is configured to run lint and tests on macOS with Python 3.12,
+3.13 and 3.14; remote CI execution is separate from local verification.
 
 The architecture separates domain models and equipment contracts from adapters,
 application services, astronomical calculations, and Qt presentation. See

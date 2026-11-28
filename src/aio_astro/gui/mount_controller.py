@@ -6,16 +6,38 @@ from datetime import UTC, datetime
 from PySide6.QtCore import QTimer
 
 from aio_astro.domain.errors import DeviceError
+from aio_astro.domain.models import Target
 from aio_astro.domain.mount import EquatorialSystem, MountStatus
 from aio_astro.gui.device_controller import DeviceBrowser
 from aio_astro.gui.mount_panel import MountPanel
-from aio_astro.gui.sky import SkyPanel
+from aio_astro.gui.sky import CHART_POSITION_KIND, SYNC_CHART_POSITION_REASON, SkyPanel, body_name
 from aio_astro.services.equipment import EquipmentSession
 from aio_astro.services.mount import MountControl
+from aio_astro.services.solar_safety import SUN_REFUSAL
 from aio_astro.sky.catalog import CatalogObject
 from aio_astro.sky.coordinates import horizontal
+from aio_astro.sky.ephemeris import body_target
 from aio_astro.sky.mount_coordinates import from_mount
 from aio_astro.sky.scene import target_at
+
+__all__ = ["SUN_REFUSAL", "MountController", "hardware_target"]
+
+
+async def hardware_target(obj: CatalogObject, mount, *, clock=None) -> Target:
+    """ICRS target of ``obj`` for a hardware command at the actual current UTC.
+
+    Catalog objects get proper motion applied to now; Solar-System bodies are recomputed for
+    the mount's own reported site. The Sun is always refused here by name; ``MountControl``
+    also refuses any direction near the Sun's current position.
+    """
+    name = body_name(obj)
+    if name == "Sun":
+        raise DeviceError(SUN_REFUSAL)
+    now = (clock or (lambda: datetime.now(UTC)))()
+    if name is None:
+        return await asyncio.to_thread(target_at, obj, now)
+    status = await mount.status()
+    return await asyncio.to_thread(body_target, name, status.site, now)
 
 
 class MountController:
@@ -82,7 +104,7 @@ class MountController:
         await self.refresh()
         self.panel.status.setText(f"Connected: {self.equipment.mount.name}")
         self.log(f"Connected: {self.equipment.mount.name}")
-        self.use_site()
+        self._adopt_site_on_connect()
 
     async def disconnect(self) -> None:
         if self._poll and not self._poll.done():
@@ -90,20 +112,33 @@ class MountController:
             await asyncio.gather(self._poll, return_exceptions=True)
         await self.equipment.disconnect_mount()
         self.state = None
-        self.sky.chart.renderer.mount_position = None
-        self.sky.chart.update()
+        self.sky.show_mount(None, "", None, None)
         self.panel.status.setText("Mount disconnected")
         self.panel.telemetry.setText("No mount connected")
         self.log("Mount disconnected")
 
     def use_site(self) -> None:
-        if self.state:
-            self.sky.set_site(self.state.site)
+        """Copy the mount's reported site into the Sky atlas site fields (not saved)."""
+        if self.state and self.equipment.mount:
+            site_panel = self.sky.site_panel
+            site_panel.set_mount_status(self.state, self.equipment.mount.name)
+            site_panel.read_from_mount()
             self.log(
-                "Sky view latitude/longitude set from mount; elevation uses configured site"
+                "Sky atlas latitude/longitude set from mount; elevation uses configured site"
                 if self.state.elevation_is_configured
-                else "Sky view site set from the connected mount"
+                else "Sky atlas site set from the connected mount"
             )
+
+    def _adopt_site_on_connect(self) -> None:
+        """Use the mount's site for the chart unless a saved site is being shown."""
+        saved = self.sky.site_panel.sites.currentData()
+        if isinstance(saved, str) and saved:
+            self.log(
+                f"Sky atlas keeps the saved site {saved!r}; use Read from mount in Site to "
+                "adopt the mount's reported site. Slews always use the mount's own site."
+            )
+        else:
+            self.use_site()
 
     def poll(self) -> None:
         if (
@@ -128,16 +163,16 @@ class MountController:
             ):
                 self.show_error("Capture cancelled: the connected mount reports motion")
                 self.cancel_capture()
+            target = position = None
             if state.system != EquatorialSystem.OTHER:
                 target = await asyncio.to_thread(from_mount, state)
                 position = (
                     await asyncio.to_thread(horizontal, [target], state.site, state.observed_at)
                 )[0]
-                self.sky.chart.renderer.mount_position = position
-                self.sky.chart.update()
+            self.sky.show_mount(state, mount.name, position, target)
         except Exception:
             self.state = None
-            self.sky.chart.renderer.mount_position = None
+            self.sky.show_mount(None, "", None, None)
             self.panel.telemetry.setText("Mount state unavailable; inspect the connection")
             if self.capture_active:
                 self.cancel_capture()
@@ -146,10 +181,14 @@ class MountController:
             self.update_actions()
 
     async def point(self, obj: CatalogObject, *, sync: bool = False) -> None:
+        if body_name(obj) == "Sun":
+            raise DeviceError(SUN_REFUSAL)
+        if sync and obj.kind == CHART_POSITION_KIND:
+            raise DeviceError(SYNC_CHART_POSITION_REASON)
         mount = self.equipment.mount
         if mount is None:
             raise DeviceError("Connect a mount before selecting slew or sync")
-        target = target_at(obj, datetime.now(UTC))
+        target = await hardware_target(obj, mount)
         verb = "Syncing to" if sync else "Slewing to"
         self.log(f"{verb} {target.name}")
         control = MountControl(mount, minimum_altitude=self.panel.minimum_altitude.value())

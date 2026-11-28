@@ -196,9 +196,7 @@ async def test_hung_native_download_is_bounded_and_worker_must_reconnect(asi_lib
         await camera.disconnect()
 
 
-def test_native_camera_and_live_stack_desktop_workflow(asi_library, tmp_path):
-    import os
-
+def test_native_camera_and_live_stack_desktop_workflow(asi_library, tmp_path, desktop_env):
     result = subprocess.run(
         [
             sys.executable,
@@ -206,7 +204,7 @@ def test_native_camera_and_live_stack_desktop_workflow(asi_library, tmp_path):
             str(tmp_path),
             asi_library,
         ],
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+        env=desktop_env,
         capture_output=True,
         text=True,
         timeout=60,

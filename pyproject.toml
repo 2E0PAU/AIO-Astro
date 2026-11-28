@@ -4,11 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "aio-astro"
-version = "0.7.0"
+version = "0.8.0"
 description = "A modular, macOS-first observatory and imaging application"
 authors = [{ name = "Peter Dossett" }]
 readme = "README.md"
-requires-python = ">=3.12,<3.14"
+requires-python = ">=3.12,<3.15"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE", "COPYRIGHT", "THIRD_PARTY_NOTICES.md"]
 dependencies = [

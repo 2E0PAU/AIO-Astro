@@ -1,0 +1,80 @@
+{
+ "site": {
+  "east_longitude_deg": 0.0,
+  "latitude_deg": 51.4769,
+  "elevation_m": 46.0
+ },
+ "source": "NASA/JPL Horizons API, EPHEM_TYPE=OBSERVER, QUANTITIES=1,20 (astrometric RA/Dec, range), ANG_FORMAT=DEG, EXTRA_PREC=YES, TIME_TYPE=UT",
+ "cases": [
+  {
+   "name": "Voyager 1",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 258.857724618,
+   "dec_deg": 12.05478826,
+   "range_au": 173.184679786097
+  },
+  {
+   "name": "New Horizons",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 289.107832507,
+   "dec_deg": -20.2815703,
+   "range_au": 66.7632699313883
+  },
+  {
+   "name": "JWST",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 77.695375343,
+   "dec_deg": 12.996449716,
+   "range_au": 0.01126592692688
+  },
+  {
+   "name": "JWST",
+   "utc": "2025-06-01T03:30:00Z",
+   "ra_deg": 264.460486025,
+   "dec_deg": -33.995549771,
+   "range_au": 0.01154973063654
+  },
+  {
+   "name": "Europa Clipper",
+   "utc": "2026-12-03T20:00:00Z",
+   "ra_deg": 307.533858962,
+   "dec_deg": -46.346761923,
+   "range_au": 0.00010630024266
+  },
+  {
+   "name": "Europa Clipper",
+   "utc": "2026-12-03T20:14:00Z",
+   "ra_deg": 13.429301716,
+   "dec_deg": -44.022238546,
+   "range_au": 5.210463308e-05
+  },
+  {
+   "name": "Juno",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 148.295242736,
+   "dec_deg": 13.273982427,
+   "range_au": 5.16784721543847
+  },
+  {
+   "name": "Parker Solar Probe",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 262.279664439,
+   "dec_deg": -24.729349886,
+   "range_au": 0.90819233189693
+  },
+  {
+   "name": "Pioneer 10",
+   "utc": "2030-01-01T00:00:00Z",
+   "ra_deg": 79.202071087,
+   "dec_deg": 26.077152428,
+   "range_au": 149.100835627887
+  },
+  {
+   "name": "Lucy",
+   "utc": "2024-12-12T12:00:00Z",
+   "ra_deg": 281.59074083,
+   "dec_deg": -23.001853307,
+   "range_au": 0.00425287644272
+  }
+ ]
+}

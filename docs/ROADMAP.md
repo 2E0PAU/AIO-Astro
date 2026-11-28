@@ -13,12 +13,14 @@ working boundaries that later features can reuse.
 | 0.5: implemented USB capture and live stacking | Native ASI SDK subprocess, capability-driven gain/offset/binning/readout/cooling, rigid live alignment, adjustable frame rejection, linear FITS/coverage/log export | Compiled SDK peer and Qt capture/Apply tests, generated-star registration/rejection/data-integrity tests; real arm64 SDK version load checked; physical ASI validation pending |
 | 0.6: implemented offline plate solving | Saved-FITS ASTAP solving, explicit search hints, deadline/Cancel, measured centre/scale/orientation, validated WCS sidecars and chart footprint | Local CLI peers, WCS/image-integrity cases and desktop workflow; real DSS mono/RGB/parity/rotation solves with network denied on Apple Silicon |
 | 0.7: implemented focus and pointing preparation | Visible focus/AF controls, original ZWO EAF USB SDK worker, Seestar/Alpaca focusers, measured/verified autofocus and fresh capture/solve/centre before science | Compiled EAF header peer, optical/matched-star/curve/FITS tests, mock HTTP/TCP, spherical corrections and Qt interlock workflows; physical focus/centring validation pending |
+| 0.8: implemented sky atlas and planning | Interactive horizon/equatorial atlas (equidistant/stereographic, pan/zoom, layers, boundaries, ecliptic, atlas symbols), Sun/Moon/planets, saved sites (manual or read from mount with provenance), grouped Tonight's best targets with altitude curves, editable optical trains and FOV frames | Projection/ephemeris/planner regression tests against independent Astropy calculations, atlas render/paint-safety tests and an offscreen Sky atlas desktop workflow; field use pending |
+| 0.8.x: implemented Seestar exposure guidance | Seestar S30 Pro exposure/gain presets that fill pending edits only and are checked against driver limits, an exposure ladder (EXPOSURE_TEST frames, star measurements, JSON report, recommendation), an alt-az field-rotation advisory in Capture, and plate-solve image height taken from the optical train | Preset/limit, field-rotation-vs-Astropy and ladder logic/runner tests, plus an offscreen Qt workflow against a Seestar-named local Alpaca peer; physical Seestar validation pending ([Seestar guide](SEESTAR.md)) |
 | Further equipment | Alpaca cooling and rotators; Gemini USB focuser after model/protocol identification; independent filter/switch endpoints and richer optical/imaging profiles | Restart/reconnect tests and a published real-device compatibility matrix |
 | Image acquisition | ImageBytes, colour calibration, further CFA layouts, camera ROI controls, image statistics, saturation and star measurements | Byte-level orientation/data fixtures and verified camera downloads |
 | Further pointing and framing | Attended physical centring trials; optional local Astrometry.net/Nova adapters | Separately verified physical centring; see [workflow and design](PLATE_SOLVING.md) |
 | Guiding and focusing | Configurable settle/recovery policies, arcsecond telemetry with measured scale, temperature/filter autofocus triggers | Star-loss recovery tests and measured repeatable focus results |
 | Sequencing | Saved sequence documents, filter/exposure blocks, conditions, pause/resume, altitude constraints and meridian flips | Deterministic state-machine tests, simulated full-night runs and attended field tests |
-| Further sky tools | Dense survey catalogs, field-of-view overlays, horizon masks, rise/set and visibility curves | Coordinate/timezone regression fixtures and catalog attribution/licensing |
+| Further sky tools | Dense survey catalogs, terrain horizon masks, mosaic planning, survey imagery and multi-night planning | Coordinate/timezone regression fixtures and catalog attribution/licensing |
 | Observatory operations | Optional SafetyMonitor/ObservingConditions, dome/roof coordination, weather interlocks and recovery | Fault-injection tests and supervised observatory validation |
 | macOS distribution | Reproducible app bundle, icons, entitlements, codesigning/notarization, license notices and release process | Apple Silicon and Intel install/launch tests on supported macOS versions |
 
@@ -44,11 +46,16 @@ These should be designed together with the first actual equipment profile.
 - Accessories currently share the camera server. Profiles do not persist or apply
   camera settings/accessory choices. External filter changes during an exposure
   are not monitored; heater power is left as set on disconnect or application exit.
-- Sky view has the full bundled HYG/OpenNGC catalogs and tangential proper motion,
-  but no individual distances, terrain mask or survey photographs. Solved-field
-  outlines come from the separate saved-image solve workflow.
+- The Sky atlas has the full bundled HYG/OpenNGC catalogs (with the OpenNGC addendum),
+  tangential proper motion and offline Sun/Moon/planet ephemerides, but no individual
+  distances, terrain mask, comets/asteroids or survey photographs. The site horizon
+  limit is a single planning altitude. Planner positions are planning accuracy;
+  hardware always recomputes at the actual UTC. Solved-field outlines come from the
+  separate saved-image solve workflow.
 - Profiles save independent mount/camera connections, site, telescope label and
-  minimum slew altitude. Sequence documents and optical/sensor models are pending.
+  minimum slew altitude. Optical trains are saved separately for framing and planning;
+  sequence documents are pending. Reducer and Barlow factors marked nominal need a
+  plate solve to confirm the actual scale.
 - Serial NEQ6 and network StarBook need an external INDIGO driver/Alpaca bridge.
   Direct serial motor protocols and native StarBook HTTP commands are not implemented.
 - Source-run desktop application; no signed installer or packaged application yet.
@@ -79,4 +86,4 @@ These should be designed together with the first actual equipment profile.
 | Serial NEQ6 / network StarBook | Documented INDIGO-to-Alpaca routes | Bridge and physical mount validation pending |
 | Alpaca discovery | Real local UDP test and live Seestar LAN discovery/device listing | Seestar discovery verified; multiple-interface validation pending |
 | PHD2 | Real local TCP peers covering interleaved events, RPC errors and settling | Live PHD2/equipment validation pending |
-| Desktop | Offscreen capture, chart context menus, slew/sync/abort, profiles, interlocks and shutdown | macOS Apple Silicon local run; Intel pending |
+| Desktop | Offscreen capture, chart context menus, slew/sync/abort, profiles, interlocks, shutdown, and the Sky atlas (sites, mount-read provenance, views, frames, planning, bodies, Sun refusal) | macOS Apple Silicon local run; Intel pending |

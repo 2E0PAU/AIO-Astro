@@ -18,11 +18,18 @@ Primary projects:
 - [Astropy IERS data](https://github.com/astropy/astropy-iers-data)
 
 The bundled catalog adapts [HYG v4.1](https://github.com/astronexus/HYG-Database/tree/main/hyg)
-and [OpenNGC](https://github.com/mattiaverga/OpenNGC), under CC BY-SA 4.0. The
-adapted data remains CC BY-SA 4.0. Milky Way and constellation layers are from
-[d3-celestial](https://github.com/ofrohn/d3-celestial), retaining Olaf Frohn's
-BSD-3-Clause notice and José R. Vieira's Milky Way outline credit. No photographic
-sky survey is redistributed. Full source versions, checksums, modifications,
+and [OpenNGC](https://github.com/mattiaverga/OpenNGC) (NGC/IC catalogue and its
+addendum of notable non-NGC/IC objects), under CC BY-SA 4.0. The
+adapted data remains CC BY-SA 4.0. Milky Way, constellation line and constellation
+boundary layers are from [d3-celestial](https://github.com/ofrohn/d3-celestial),
+retaining Olaf Frohn's BSD-3-Clause notice, José R. Vieira's Milky Way outline
+credit and the boundary data credit to Davenhall & Leggett (1989), *Catalogue of
+Constellation Boundary Data*. No photographic
+sky survey is redistributed. Moon and planet positions, spacecraft trajectories and
+planetary-moon orbits are fitted from state vectors of the [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) system
+(Solar System Dynamics Group, JPL/Caltech). Lunar feature names come from the public-domain
+IAU/USGS [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/), and the
+default Great Red Spot longitude from the British Astronomical Association Jupiter Section. Full source versions, checksums, modifications,
 acknowledgements and license texts are in [the data directory](src/aio_astro/data/README.md)
 and are packaged alongside the assets in the wheel.
 

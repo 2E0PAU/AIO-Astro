@@ -41,6 +41,16 @@ def test_fits_preserves_unsigned_pixels_and_utc_metadata(tmp_path, frame):
     assert not list(tmp_path.glob(".aio-*"))
 
 
+@pytest.mark.parametrize("name", ["Moon", "Voyager 1"])
+def test_fits_for_a_body_target_claims_no_fixed_planned_coordinates(tmp_path, frame, name):
+    path = FitsStore().save(frame, tmp_path, Target(name, 3.2, 18.0))
+    with fits.open(path, checksum=True) as hdus:
+        header = hdus[0].header
+        assert header["OBJECT"] == name
+        assert "OBJRA" not in header and "OBJDEC" not in header
+        assert "no fixed OBJRA/OBJDEC" in str(header["COMMENT"])
+
+
 @pytest.mark.parametrize("source", [MetadataSource.REQUEST, MetadataSource.SIMULATOR])
 def test_fits_records_estimated_or_simulated_timing(tmp_path, frame, source):
     frame = replace(

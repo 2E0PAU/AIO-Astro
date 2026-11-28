@@ -2,22 +2,18 @@
 
 import asyncio
 import platform
-from pathlib import Path
 
 from aio_astro.adapters.asi.process import SDKProcess
 from aio_astro.domain.errors import DeviceError
 from aio_astro.domain.focusing import FocusState
+from aio_astro.paths import find_runtime_file
 
 
-def default_eaf_path():
+def default_eaf_path() -> str:
+    """Prepared EAF SDK library for this Mac, or an empty string so the user selects it."""
     architecture = "mac_arm64" if platform.machine() == "arm64" else "mac_x64"
-    path = (
-        Path(__file__).resolve().parents[3]
-        / "vendor/eaf/downloads/runtime"
-        / architecture
-        / "libEAFFocuser.dylib"
-    )
-    return str(path) if path.is_file() else ""
+    path = find_runtime_file("eaf", architecture, "libEAFFocuser.dylib")
+    return str(path) if path else ""
 
 
 def worker(library, *, timeout=10):

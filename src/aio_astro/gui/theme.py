@@ -35,6 +35,13 @@ def apply_theme(app: QApplication) -> None:
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { padding: 5px; }
         QTabWidget::pane { border: 1px solid #2a394b; }
         QTabBar::tab { padding: 10px 20px; }
+        QTabWidget#sidebar QTabBar::tab { padding: 7px 14px; }
+        QTabWidget#sidebar QTabBar::tab:selected { border-bottom: 2px solid #3686a8; }
+        QToolButton { padding: 6px 10px; border: 1px solid #3c5066; border-radius: 4px; }
+        QToolButton:hover { background: #2d435b; }
+        QToolButton::menu-indicator { subcontrol-position: right center; right: 4px; }
+        QPushButton#step, QPushButton#tool { padding: 6px 8px; }
+        QFrame#card { background: #111a25; border: 1px solid #2a394b; border-radius: 6px; }
         QLabel#muted { color: #9aafc3; }
         QLabel#error { color: #ffb58b; }
     """)

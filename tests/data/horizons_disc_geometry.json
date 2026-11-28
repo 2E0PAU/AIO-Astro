@@ -1,0 +1,365 @@
+{
+ "site": {
+  "east_longitude_deg": 0.0,
+  "latitude_deg": 51.4769,
+  "elevation_m": 46.0
+ },
+ "recorded": "2026-11-21",
+ "source": "NASA/JPL Horizons API, EPHEM_TYPE=OBSERVER from the site, ANG_FORMAT=DEG, EXTRA_PREC=YES, TIME_TYPE=UT. Discs: QUANTITIES=1,14,15,17,20 (astrometric RA/Dec; planetodetic sub-observer and sub-solar longitude/latitude, west-positive except the Moon and Venus; north-pole position angle from the true-of-date pole; range). Moons: QUANTITIES=1,20.",
+ "discs": [
+  {
+   "name": "Moon",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 19.001682288,
+   "dec_deg": 12.051721402,
+   "observer_sub_lon_deg": 353.199998,
+   "observer_sub_lat_deg": -4.999304,
+   "sun_sub_lon_deg": 30.321197,
+   "sun_sub_lat_deg": -1.537402,
+   "pole_angle_deg": 338.7569,
+   "range_au": 0.00245574276423
+  },
+  {
+   "name": "Moon",
+   "utc": "2027-03-15T04:30:00Z",
+   "ra_deg": 75.76176839,
+   "dec_deg": 26.486668901,
+   "observer_sub_lon_deg": 355.946708,
+   "observer_sub_lat_deg": -5.019451,
+   "sun_sub_lon_deg": 92.466009,
+   "sun_sub_lat_deg": 0.855998,
+   "pole_angle_deg": 353.8179,
+   "range_au": 0.002500106812
+  },
+  {
+   "name": "Mercury",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 218.131705183,
+   "dec_deg": -12.531531844,
+   "observer_sub_lon_deg": 108.787803,
+   "observer_sub_lat_deg": -1.289688,
+   "sun_sub_lon_deg": 183.080857,
+   "sun_sub_lat_deg": 0.030366,
+   "pole_angle_deg": 25.1172,
+   "range_au": 1.02384960141895
+  },
+  {
+   "name": "Mercury",
+   "utc": "2027-03-15T04:30:00Z",
+   "ra_deg": 328.903931923,
+   "dec_deg": -13.248115938,
+   "observer_sub_lon_deg": 337.150142,
+   "observer_sub_lat_deg": -6.384548,
+   "sun_sub_lon_deg": 66.00735,
+   "sun_sub_lat_deg": -0.016787,
+   "pole_angle_deg": 338.9886,
+   "range_au": 0.89093406575165
+  },
+  {
+   "name": "Venus",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 201.925093096,
+   "dec_deg": -9.198711813,
+   "observer_sub_lon_deg": 10.087236,
+   "observer_sub_lat_deg": 1.233924,
+   "sun_sub_lon_deg": 242.934177,
+   "sun_sub_lat_deg": -0.850851,
+   "pole_angle_deg": 21.4593,
+   "range_au": 0.36861173762705
+  },
+  {
+   "name": "Venus",
+   "utc": "2027-03-15T04:30:00Z",
+   "ra_deg": 318.708826372,
+   "dec_deg": -16.068165161,
+   "observer_sub_lon_deg": 290.40854,
+   "observer_sub_lat_deg": -0.244339,
+   "sun_sub_lon_deg": 233.432291,
+   "sun_sub_lat_deg": 0.968062,
+   "pole_angle_deg": 343.6959,
+   "range_au": 1.18178654533679
+  },
+  {
+   "name": "Mars",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 150.871207058,
+   "dec_deg": 14.129661913,
+   "observer_sub_lon_deg": 226.889035,
+   "observer_sub_lat_deg": 22.274804,
+   "sun_sub_lon_deg": 264.388067,
+   "sun_sub_lat_deg": 10.588687,
+   "pole_angle_deg": 8.6412,
+   "range_au": 1.25648496288085
+  },
+  {
+   "name": "Mars",
+   "utc": "2027-03-15T04:30:00Z",
+   "ra_deg": 146.150288818,
+   "dec_deg": 17.708666702,
+   "observer_sub_lon_deg": 19.048444,
+   "observer_sub_lat_deg": 19.24801,
+   "sun_sub_lon_deg": 0.183248,
+   "sun_sub_lat_deg": 24.611743,
+   "pole_angle_deg": 5.5089,
+   "range_au": 0.73569326319766
+  },
+  {
+   "name": "Jupiter",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 148.44851352,
+   "dec_deg": 13.594704129,
+   "observer_sub_lon_deg": 188.733286,
+   "observer_sub_lat_deg": -0.352238,
+   "sun_sub_lon_deg": 199.403767,
+   "sun_sub_lat_deg": 0.122846,
+   "pole_angle_deg": 22.0663,
+   "range_au": 5.1744548444953
+  },
+  {
+   "name": "Jupiter",
+   "utc": "2027-03-15T04:30:00Z",
+   "ra_deg": 140.680376959,
+   "dec_deg": 16.481566044,
+   "observer_sub_lon_deg": 166.391648,
+   "observer_sub_lat_deg": -0.355383,
+   "sun_sub_lon_deg": 160.115449,
+   "sun_sub_lat_deg": -0.431164,
+   "pole_angle_deg": 20.1116,
+   "range_au": 4.52149611943287
+  },
+  {
+   "name": "Saturn",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 8.266980424,
+   "dec_deg": 0.714568793,
+   "observer_sub_lon_deg": 245.746166,
+   "observer_sub_lat_deg": -7.571738,
+   "sun_sub_lon_deg": 241.582493,
+   "sun_sub_lat_deg": -10.307048,
+   "pole_angle_deg": 3.49,
+   "range_au": 8.77096914315698
+  },
+  {
+   "name": "Saturn",
+   "utc": "2027-03-15T04:30:00Z",
+   "ra_deg": 14.090300713,
+   "dec_deg": 3.589337704,
+   "observer_sub_lon_deg": 272.13874,
+   "observer_sub_lat_deg": -11.461293,
+   "sun_sub_lon_deg": 270.106943,
+   "sun_sub_lat_deg": -12.317183,
+   "pole_angle_deg": 2.9534,
+   "range_au": 10.3097837305598
+  },
+  {
+   "name": "Uranus",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 61.468951965,
+   "dec_deg": 20.697077736,
+   "observer_sub_lon_deg": 127.739714,
+   "observer_sub_lat_deg": 74.651701,
+   "sun_sub_lon_deg": 127.394936,
+   "sun_sub_lat_deg": 74.465435,
+   "pole_angle_deg": 287.6925,
+   "range_au": 18.4465774219538
+  },
+  {
+   "name": "Uranus",
+   "utc": "2027-03-15T04:30:00Z",
+   "ra_deg": 59.748952431,
+   "dec_deg": 20.404051201,
+   "observer_sub_lon_deg": 8.229384,
+   "observer_sub_lat_deg": 73.240481,
+   "sun_sub_lon_deg": 12.808656,
+   "sun_sub_lat_deg": 75.544255,
+   "pole_angle_deg": 284.6621,
+   "range_au": 19.7644395405093
+  },
+  {
+   "name": "Neptune",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 1.803238868,
+   "dec_deg": -0.749064752,
+   "observer_sub_lon_deg": 78.061731,
+   "observer_sub_lat_deg": -19.970419,
+   "sun_sub_lon_deg": 76.460296,
+   "sun_sub_lat_deg": -19.425434,
+   "pole_angle_deg": 316.6319,
+   "range_au": 29.339966429875
+  },
+  {
+   "name": "Neptune",
+   "utc": "2027-03-15T04:30:00Z",
+   "ra_deg": 3.598126191,
+   "dec_deg": 0.089510422,
+   "observer_sub_lon_deg": 166.696149,
+   "observer_sub_lat_deg": -19.320552,
+   "sun_sub_lon_deg": 166.407749,
+   "sun_sub_lat_deg": -19.166045,
+   "pole_angle_deg": 315.9826,
+   "range_au": 30.8545875458578
+  }
+ ],
+ "moons": [
+  {
+   "horizons_id": "401",
+   "parent": "Mars",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 150.873233774,
+   "dec_deg": 14.13015952,
+   "range_au": 1.25653039509413
+  },
+  {
+   "horizons_id": "402",
+   "parent": "Mars",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 150.876744085,
+   "dec_deg": 14.130403403,
+   "range_au": 1.2565871985783
+  },
+  {
+   "horizons_id": "501",
+   "parent": "Jupiter",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 148.473210826,
+   "dec_deg": 13.584912563,
+   "range_au": 5.17604138401924
+  },
+  {
+   "horizons_id": "502",
+   "parent": "Jupiter",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 148.410261673,
+   "dec_deg": 13.609218473,
+   "range_au": 5.17710237570196
+  },
+  {
+   "horizons_id": "503",
+   "parent": "Jupiter",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 148.426286192,
+   "dec_deg": 13.603143104,
+   "range_au": 5.18131335670647
+  },
+  {
+   "horizons_id": "504",
+   "parent": "Jupiter",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 148.573931677,
+   "dec_deg": 13.546431507,
+   "range_au": 5.17007530850953
+  },
+  {
+   "horizons_id": "601",
+   "parent": "Saturn",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 8.270789972,
+   "dec_deg": 0.713552987,
+   "range_au": 8.7720252718212
+  },
+  {
+   "horizons_id": "602",
+   "parent": "Saturn",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 8.261734743,
+   "dec_deg": 0.715853565,
+   "range_au": 8.76960135124275
+  },
+  {
+   "horizons_id": "603",
+   "parent": "Saturn",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 8.274017362,
+   "dec_deg": 0.715061968,
+   "range_au": 8.76932168014608
+  },
+  {
+   "horizons_id": "604",
+   "parent": "Saturn",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 8.282202555,
+   "dec_deg": 0.714324969,
+   "range_au": 8.77001482308
+  },
+  {
+   "horizons_id": "605",
+   "parent": "Saturn",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 8.25933489,
+   "dec_deg": 0.717357645,
+   "range_au": 8.76767061701961
+  },
+  {
+   "horizons_id": "606",
+   "parent": "Saturn",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 8.318235947,
+   "dec_deg": 0.713789153,
+   "range_au": 8.76822660942045
+  },
+  {
+   "horizons_id": "607",
+   "parent": "Saturn",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 8.206916064,
+   "dec_deg": 0.717216074,
+   "range_au": 8.77097041418356
+  },
+  {
+   "horizons_id": "608",
+   "parent": "Saturn",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 8.359523689,
+   "dec_deg": 0.756634929,
+   "range_au": 8.75229129460213
+  },
+  {
+   "horizons_id": "701",
+   "parent": "Uranus",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 61.466868082,
+   "dec_deg": 20.70043013,
+   "range_au": 18.4468431265011
+  },
+  {
+   "horizons_id": "702",
+   "parent": "Uranus",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 61.464705229,
+   "dec_deg": 20.693290487,
+   "range_au": 18.4468247481376
+  },
+  {
+   "horizons_id": "703",
+   "parent": "Uranus",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 61.47713333,
+   "dec_deg": 20.69291009,
+   "range_au": 18.445784706916
+  },
+  {
+   "horizons_id": "704",
+   "parent": "Uranus",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 61.456555426,
+   "dec_deg": 20.698154962,
+   "range_au": 18.4476390964152
+  },
+  {
+   "horizons_id": "705",
+   "parent": "Uranus",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 61.468989029,
+   "dec_deg": 20.699756985,
+   "range_au": 18.4466629735199
+  },
+  {
+   "horizons_id": "801",
+   "parent": "Neptune",
+   "utc": "2026-11-21T22:00:00Z",
+   "ra_deg": 1.805821777,
+   "dec_deg": -0.745547732,
+   "range_au": 29.3407598754122
+  }
+ ]
+}

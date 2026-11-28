@@ -74,7 +74,7 @@ def test_profiles_require_alpaca_endpoints_and_do_not_store_credentials(endpoint
 def test_full_catalog_has_expected_counts_and_no_static_sun():
     objects = load_catalog()
     assert sum(obj.kind == "Star" for obj in objects) == 119625
-    assert len(objects) == 132934
+    assert len(objects) == 132997  # 119,625 HYG + 13,309 NGC/IC + 63 addendum
     assert not any(obj.identifier == "HYG0" for obj in objects)
     assert len({obj.identifier for obj in objects}) == len(objects)
 

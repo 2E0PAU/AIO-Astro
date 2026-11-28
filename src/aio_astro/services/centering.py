@@ -12,6 +12,7 @@ from aio_astro.domain.preparation import CenteringOptions
 from aio_astro.domain.solving import SolveRequest
 from aio_astro.services.plate_solving import in_thread, save_solution
 from aio_astro.services.preparation_capture import capture_saved
+from aio_astro.services.solar_safety import require_clear_of_sun
 from aio_astro.sky.coordinates import horizontal
 from aio_astro.sky.mount_coordinates import from_mount
 from aio_astro.sky.pointing_correction import separation_arcsec
@@ -57,6 +58,7 @@ class CenteringRunner:
             )
         if state.parked or state.slewing or not state.tracking:
             raise DeviceError("Centring requires an unparked, stationary, tracking mount")
+        await require_clear_of_sun([target], state.site, state.observed_at)
         position = (await asyncio.to_thread(horizontal, [target], state.site, self.clock()))[0]
         if position.altitude < self.control.minimum_altitude:
             raise DeviceError("Target is below the current minimum slew altitude")
@@ -79,13 +81,26 @@ class CenteringRunner:
         *,
         solve_timeout=120,
         downsample=0,
+        target_now=None,
     ) -> CenteringResult:
+        """Centre on ``target``; ``target_now`` (async, optional) recomputes moving targets.
+
+        For a Moon or planet, ``target_now`` returns its direction at the actual current UTC
+        for the mount's site. It is called at the start of each iteration and again after
+        each solve, so the measured error and every correction use a fresh direction.
+        """
         if self._lock.locked():
             raise DeviceError("Centring is already running")
+
+        async def goal() -> Target:
+            return target if target_now is None else await target_now()
+
         async with self._lock:
+            target = await goal()
             await self.preflight(target)
             captures, previous_error = [], None
             for index in range(options.maximum_corrections + 1):
+                target = await goal()
                 reference = await self.state(target)
                 pointing_hint = await asyncio.to_thread(from_mount, reference)
                 requested_at = self.clock()
@@ -132,6 +147,7 @@ class CenteringRunner:
                 measured = Target(
                     "Measured field", result.solution.ra_deg / 15, result.solution.dec_deg
                 )
+                target = await goal()
                 error = separation_arcsec(measured, target)
                 captures.append(path)
                 self.emit(

@@ -16,12 +16,14 @@ from aio_astro.domain.errors import DeviceError
 from aio_astro.domain.models import MetadataSource, SequencePlan
 from aio_astro.gui.device_controller import DeviceBrowser
 from aio_astro.gui.focus_controller import FocusController
-from aio_astro.gui.imaging_controller import ImagingController
+from aio_astro.gui.imaging_controller import ImagingController, camera_name
+from aio_astro.gui.ladder_controller import LadderController
 from aio_astro.gui.live_stack_controller import LiveStackController
 from aio_astro.gui.mount_controller import MountController
 from aio_astro.gui.plate_solving_controller import PlateSolvingController
 from aio_astro.gui.preparation_controller import PreparationController
 from aio_astro.gui.profile_controller import ProfileController
+from aio_astro.gui.rotation_advisory import RotationAdvisory
 from aio_astro.gui.sky_controller import SkyController
 from aio_astro.gui.window import MainWindow
 from aio_astro.services.colour import colour_description
@@ -40,7 +42,6 @@ class Controller:
         self._tasks: set[asyncio.Task[Any]] = set()
         self._sequence: asyncio.Task[Any] | None = None
         self._guide_task: asyncio.Task[Any] | None = None
-        self._sky_task: asyncio.Task[Any] | None = None
         self._active_guided = False
         self._closing = False
         self._preview_generation = 0
@@ -49,7 +50,7 @@ class Controller:
         eq.disconnect_device.clicked.connect(lambda: self.launch(self._camera_disconnect()))
         self.camera_browser = DeviceBrowser(eq, self.launch, self.log)
         eq.usb.query.clicked.connect(lambda: self.launch(self._asi_discover()))
-        self.sky = SkyController(window.sky)
+        self.sky = SkyController(window.sky, self.launch, self.log, self.show_error)
         self.mount = MountController(
             window.mount,
             window.sky,
@@ -77,6 +78,8 @@ class Controller:
         )
         self.focus = FocusController(self)
         self.preparation = PreparationController(self)
+        self.ladder = LadderController(self)
+        self.rotation = RotationAdvisory(window, self.launch)
         guide.connect_phd.clicked.connect(lambda: self.launch(self._phd_connect()))
         guide.disconnect_phd.clicked.connect(lambda: self.launch(self.phd2.close()))
         guide.start.clicked.connect(lambda: self._guide("start"))
@@ -86,7 +89,6 @@ class Controller:
         capture.cancel.clicked.connect(self.cancel_capture)
         capture.center_now.clicked.connect(lambda: self.start_preparation("centering"))
         window.sky.target_chosen.connect(capture.set_target)
-        window.sky.refresh.clicked.connect(self.refresh_sky)
         window.close_requested.connect(self.close)
         self._timer = QTimer(window)
         self._timer.setInterval(30000)
@@ -96,8 +98,13 @@ class Controller:
         self._timer.start()
 
     def initialize(self) -> None:
-        self.refresh_sky()
+        self.launch(self._initialize_sky())
         self.launch(self.profiles.reload())
+
+    async def _initialize_sky(self) -> None:
+        """Apply the saved default site and trains before the first scene is built."""
+        await self.sky.load_library()
+        self.refresh_sky()
 
     def _update_capture_actions(self) -> None:
         active = self._sequence is not None and not self._sequence.done()
@@ -128,6 +135,8 @@ class Controller:
         )
         if hasattr(self, "focus"):
             self.focus.update_actions()
+        if hasattr(self, "ladder"):
+            self.ladder.update_actions()
 
     def log(self, message: str) -> None:
         self.window.log.appendPlainText(f"{datetime.now(UTC):%H:%M:%S} UTC  {message}")
@@ -189,6 +198,8 @@ class Controller:
             self.window.connection.setText(label)
             self.log(f"Connected: {label}")
             await self.imaging.connected(endpoint, native=native)
+            self.plate_solving.camera_connected(camera_name(self.equipment.camera))
+            self.ladder.update_total()
             await self.focus.camera_connected(endpoint, panel.number.value())
             self.window.capture.set_running(False, camera_connected=True)
         finally:
@@ -358,7 +369,7 @@ class Controller:
         self.window.capture.set_running(False, camera_connected=self.equipment.camera is not None)
         self.window.equipment.setEnabled(True)
         self.window.guiding.setEnabled(True)
-        self.window.sky.use_target.setEnabled(self.window.sky.current is not None)
+        self.window.sky.use_target.setEnabled(self.window.sky.can_use_current())
         self.window.plate_solving.setEnabled(True)
         self._update_capture_actions()
 
@@ -391,7 +402,8 @@ class Controller:
     async def _capture(self, plan: SequencePlan, settings=(None, None)) -> None:
         await self._capture_preflight()
         guider = self.phd2 if self.phd2.connected else None
-        await self.preparation.run(plan, settings, sequence=True)
+        # Centring may recompute the target at the actual UTC; capture uses that plan.
+        plan = await self.preparation.run(plan, settings, sequence=True)
         self._active_guided = plan.guiding
         runner = SequenceRunner(
             self.equipment.camera,
@@ -442,8 +454,7 @@ class Controller:
             self.window.capture.preview.show_pixels(result)
 
     def refresh_sky(self) -> None:
-        if self._sky_task is None or self._sky_task.done():
-            self._sky_task = self.launch(self._refresh_sky())
+        self.sky.request_refresh()
 
     async def _refresh_sky(self) -> None:
         await self.sky.refresh()
@@ -455,6 +466,7 @@ class Controller:
 
     async def _shutdown(self) -> None:
         self._timer.stop()
+        self.rotation.stop()
         self.mount.stop_polling()
         self.window.setEnabled(False)
         others = [task for task in self._tasks if task is not asyncio.current_task()]

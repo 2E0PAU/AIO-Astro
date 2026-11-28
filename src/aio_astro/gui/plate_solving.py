@@ -24,6 +24,12 @@ from aio_astro.adapters.astap import default_astap_paths
 from aio_astro.domain.preparation import CenteringOptions
 from aio_astro.domain.solving import SolveRequest
 
+DEFAULT_IMAGE_HEIGHT_DEG = 1.0
+SEESTAR_HEIGHT_HINT = (
+    "Seestar S30 Pro frames are portrait: ≈3.9–4.0° tall (3840 px at ≈3.7″/px). "
+    "The 1° default makes Seestar frames fail to solve."
+)
+
 
 class PlateSolvingPanel(QWidget):
     def __init__(self) -> None:
@@ -48,8 +54,15 @@ class PlateSolvingPanel(QWidget):
         self.fov = QDoubleSpinBox()
         self.fov.setRange(0.15, 20)
         self.fov.setDecimals(4)
-        self.fov.setValue(1)
+        self.fov.setValue(DEFAULT_IMAGE_HEIGHT_DEG)
         self.fov.setSuffix(" °")
+        self.use_train = QPushButton("Use optical train")
+        self.use_train.setToolTip(
+            "Set Image height from the train selected (or ticked) in Sky atlas › Frames"
+        )
+        self.fov_hint = QLabel(SEESTAR_HEIGHT_HINT)
+        self.fov_hint.setWordWrap(True)
+        self.fov_hint.setObjectName("muted")
         self.use_position = QCheckBox("Use approximate pointing")
         self.ra = QDoubleSpinBox()
         self.ra.setRange(0, 23.999999)
@@ -86,6 +99,8 @@ class PlateSolvingPanel(QWidget):
             ("Database folder", self.directory),
             ("", self.choose_directory),
             ("Image height", self.fov),
+            ("", self.use_train),
+            ("", self.fov_hint),
             ("", self.use_position),
             ("Approximate RA", self.ra),
             ("Approximate Dec", self.dec),
@@ -103,7 +118,7 @@ class PlateSolvingPanel(QWidget):
         self.cancel.setEnabled(False)
         self.save = QPushButton("Save WCS solution…")
         self.save.setEnabled(False)
-        self.show_field = QPushButton("Show measured field in Sky view")
+        self.show_field = QPushButton("Show measured field in Sky atlas")
         self.show_field.setEnabled(False)
         self.status = QLabel("Ready for a saved star-field image; no camera connection required")
         self.status.setWordWrap(True)

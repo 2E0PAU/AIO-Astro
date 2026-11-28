@@ -1,6 +1,6 @@
 # Contributing
 
-Use Python 3.12 or 3.13 and `uv sync --locked --dev`. Commit dependency changes
+Use Python 3.12, 3.13 or 3.14 (3.14 is the pinned default) and `uv sync --locked --dev`. Commit dependency changes
 together with `uv.lock`. Source distributions and wheels can be built with `uv build`.
 
 Before proposing a change, run:

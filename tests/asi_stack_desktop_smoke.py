@@ -1,6 +1,7 @@
 """Generated SDK peer and simulator desktop workflow; no physical camera is used."""
 
 import asyncio
+import os
 import sys
 import threading
 from pathlib import Path
@@ -17,6 +18,9 @@ from aio_astro.services.storage import FitsStore
 
 
 def main():
+    assert os.environ.get("AIO_ASTRO_CONFIG_DIR"), (
+        "Set AIO_ASTRO_CONFIG_DIR (never the real config)"
+    )
     output, library = Path(sys.argv[1]), sys.argv[2]
     output.mkdir(parents=True, exist_ok=True)
     app = QApplication([])

@@ -44,7 +44,7 @@ class MainWindow(QMainWindow):
         self.tabs = QTabWidget()
         for widget, title in (
             (self.capture, "Capture"),
-            (self.sky, "Sky view"),
+            (self.sky, "Sky atlas"),
             (self.equipment, "Equipment"),
             (self.imaging, "Camera && accessories"),
             (self.mount, "Mount control"),

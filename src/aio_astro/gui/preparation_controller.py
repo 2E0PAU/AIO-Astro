@@ -12,12 +12,15 @@ from aio_astro.services.centering import CenteringRunner
 from aio_astro.services.mount import MountControl
 from aio_astro.services.plate_solving import SolveService, in_thread
 from aio_astro.services.preparation_guiding import PreparationGuiding
+from aio_astro.services.solar_safety import SUN_REFUSAL, require_clear_of_sun
+from aio_astro.sky.ephemeris import body_target, is_body_name
 from aio_astro.sky.scene import target_at
 
 
 class PreparationController:
-    def __init__(self, owner):
+    def __init__(self, owner, *, clock=None):
         self.owner = owner
+        self.clock = clock or (lambda: datetime.now(UTC))
 
     def snapshot(self, *, autofocus, centering):
         owner = self.owner
@@ -28,8 +31,10 @@ class PreparationController:
             )
         if centering and (owner.equipment.mount is None or owner.window.capture.target is None):
             raise DeviceError(
-                "Connect a mount and choose the intended target in Sky view to centre"
+                "Connect a mount and choose the intended target in the Sky atlas to centre"
             )
+        if centering and owner.window.capture.target.name == "Sun":
+            raise DeviceError(SUN_REFUSAL)
         if centering and owner.plate_solving.busy:
             raise DeviceError("Finish the saved-image plate solve before centring")
         if centering and (
@@ -55,24 +60,19 @@ class PreparationController:
         )
 
     async def run(self, plan, settings, *, sequence=False):
+        """Autofocus and/or centre, then return the plan to capture.
+
+        With centring, the returned plan's target is the planned target recomputed at the
+        actual UTC (bodies for the mount's site; catalog proper motion applied).
+        """
         owner = self.owner
         autofocus, centering = settings
         if not autofocus and not centering:
-            return
+            return plan
         center_runner = None
+        planned = plan.target
         if centering:
-            # Apply catalog proper motion at actual UTC, independently of chart planning time.
-            candidates = owner.sky.index.search(plan.target.name) if owner.sky.index else ()
-            obj = next(
-                (
-                    owner.sky.index.objects[i]
-                    for i in candidates
-                    if owner.sky.index.objects[i].target == plan.target
-                ),
-                None,
-            )
-            if obj:
-                plan = replace(plan, target=await in_thread(target_at, obj, datetime.now(UTC)))
+            plan = replace(plan, target=await self.actual_target(planned))
             center_runner = CenteringRunner(
                 owner.equipment.camera,
                 MountControl(
@@ -116,6 +116,7 @@ class PreparationController:
                 )
             if centering:
                 config, height, options, deadline, downsample = centering
+                plan = replace(plan, target=await self.actual_target(planned))
                 result = await center_runner.run(
                     plan.target,
                     directory,
@@ -123,6 +124,7 @@ class PreparationController:
                     options,
                     solve_timeout=deadline,
                     downsample=downsample,
+                    target_now=lambda: self.actual_target(planned),
                 )
                 owner.plate_solving.result = result.solution
                 owner.window.plate_solving.result.setPlainText(
@@ -132,6 +134,7 @@ class PreparationController:
                 )
                 await owner.sky.set_solution(result.solution)
             await guider.resume(guided_sequence=sequence and plan.guiding)
+            return plan
         except BaseException:
             if guider.paused_here:
                 owner.log(
@@ -141,6 +144,30 @@ class PreparationController:
             raise
         finally:
             self.mount_motion(False)
+
+    async def actual_target(self, planned):
+        """Planned capture target recomputed at the actual UTC for hardware use.
+
+        Sun/Moon/planet/spacecraft targets are recomputed for the mount's reported site; catalog
+        objects get proper motion applied. Anything else is used as given.
+        """
+        owner = self.owner
+        if planned.name == "Sun":
+            raise DeviceError(SUN_REFUSAL)
+        status = await owner.equipment.mount.status()
+        now = self.clock()
+        if is_body_name(planned.name):
+            actual = await in_thread(body_target, planned.name, status.site, now)
+        else:
+            index = owner.sky.index
+            candidates = index.search(planned.name) if index else ()
+            obj = next(
+                (index.objects[i] for i in candidates if index.objects[i].target == planned),
+                None,
+            )
+            actual = await in_thread(target_at, obj, now) if obj else planned
+        await require_clear_of_sun([actual], status.site, now)
+        return actual
 
     def mount_motion(self, moving):
         self.owner.mount.preparation_motion = moving
