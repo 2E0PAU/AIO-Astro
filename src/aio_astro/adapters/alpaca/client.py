@@ -53,7 +53,7 @@ class AlpacaClient:
             headers={"Accept": "application/json", "User-Agent": f"AIO-Astro/{__version__}"},
         )
 
-    async def __aenter__(self) -> "AlpacaClient":
+    async def __aenter__(self) -> AlpacaClient:
         return self
 
     async def __aexit__(self, *_: object) -> None:

@@ -218,8 +218,11 @@ def render(renderer, width: int = W, height: int = H):
 def pixels(image) -> np.ndarray:
     image = image.convertToFormat(image.Format.Format_RGBA8888)
     data = np.frombuffer(image.constBits(), np.uint8, image.sizeInBytes())
-    return data.reshape(image.height(), image.bytesPerLine())[:, : image.width() * 4].reshape(
-        image.height(), image.width(), 4
+    # Copy: the converted QImage owns the buffer and is freed when this function returns.
+    return (
+        data.reshape(image.height(), image.bytesPerLine())[:, : image.width() * 4]
+        .reshape(image.height(), image.width(), 4)
+        .copy()
     )
 
 

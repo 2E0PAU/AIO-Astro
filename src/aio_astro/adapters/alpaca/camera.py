@@ -155,6 +155,6 @@ class AlpacaCamera:
                 raise DeviceError(
                     "Camera exposure/readout timed out; inspect camera state before continuing"
                 ) from exc
-            except (asyncio.CancelledError, Exception):
+            except asyncio.CancelledError, Exception:
                 await self._abort_after_failure()
                 raise

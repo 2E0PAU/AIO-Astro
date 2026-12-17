@@ -22,7 +22,7 @@ def parse_response(data: bytes, host: str) -> AlpacaServer | None:
         port = payload.get("AlpacaPort") if isinstance(payload, dict) else None
         if type(port) is int and 1 <= port <= 65535:
             return AlpacaServer(host, port)
-    except (ValueError, UnicodeDecodeError):
+    except ValueError, UnicodeDecodeError:
         pass
     return None
 

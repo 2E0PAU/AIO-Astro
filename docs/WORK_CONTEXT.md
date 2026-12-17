@@ -1692,3 +1692,47 @@ reviewed. No equipment used; nothing committed.
 
 Remaining: the Sun is still Astropy builtin (accurate to ~0.02″, no change needed); rebuild the
 tables before 2050; Mars seasonal caps; ring/globe shadows.
+
+## 2026-12-17 — pc-version branch: Windows PC on Python 3.14+
+
+Peter asked for a branch named "PC version" that works on Python 3.14 and newer,
+then reported that its Sky view was far less capable than the Mac's. Cause: the
+Windows checkout's local main was still 0.7.0 (381881f); the 0.8.0 Sky atlas commit
+f1347e2 had been pushed from the Mac but never pulled here, and pc-version was first
+created from the stale local main. Nothing was lost. Git branch names cannot contain
+spaces, so the branch is `pc-version`, rebased onto 0.8.0 (origin/main f1347e2).
+
+Changes on 0.8.0 (Windows 11 x86_64, CPython 3.14.3):
+- pyproject: requires-python ">=3.14" (no upper bound, as requested); Ruff py314.
+  0.8.0 had capped <3.15 deliberately: the locked Astropy 8.0.2 has no cp315 wheels
+  and qasync uses an asyncio API deprecated for removal in 3.16. README states that
+  3.15 needs those upstream releases; .python-version stays 3.14.
+- New dependency tzdata (Apache-2.0), Windows only: Python has no IANA database on
+  Windows, so ZoneInfo failed and the atlas/Tonight/ephemeris could not load. Qt's
+  QTimeZone.systemTimeZoneId() returns Europe/London here, accepted once tzdata is
+  present. Added to THIRD_PARTY_NOTICES.
+- Ruff py314 fixes (UP037, PEP 758 unparenthesised multi-except) in Alpaca adapters,
+  domain/sites.py and sky/disc.py.
+- Tests: conftest sets QT_QPA_FONTDIR to the Windows font folder (Qt offscreen on
+  Windows has no fonts; placeholder metrics broke the Tonight sidebar and window-size
+  checks, which pass with real fonts); atlas test pixels() now copies the buffer of a
+  temporary QImage (use-after-free -> access violation on Windows, test-only, the
+  renderer already copies); four path regex matches use re.escape; the /etc/localtime
+  symlink test skips when symlinks cannot be created.
+- README Windows section, CONTRIBUTING and CI matrix (macOS, Python 3.14) updated.
+
+Verification actually run on this Windows host:
+- uv lock --check, uv run ruff check . and ruff format --check . (221 files): passed.
+- uv run pytest -q -W error::DeprecationWarning: 731 passed, 110 skipped, 12 failed.
+  The 12 failures are the existing POSIX-only ASTAP adapter/test peer (killpg,
+  SIGKILL, start_new_session, macOS binaries, script peers -> WinError 193); the same
+  tests fail on 0.7.0 with Python 3.13 here. Skips: in-process Qt cases that run in
+  separate Qt processes (which passed), compiler-dependent ASI/EAF peers, opt-in
+  ASTAP/DSS trials and the symlink case. Warnings are ERFA dubious-year notices for
+  2027 ephemeris dates.
+- sky_atlas_desktop_smoke.py with offscreen Qt and Windows fonts passed; screenshots
+  of equatorial/horizon views, Tonight, Search, Site and Frames inspected.
+- Not run: native Windows-platform window, macOS on this branch, remote CI, equipment.
+
+Remaining for Windows: ASTAP process-tree ownership/termination and Windows solver
+binary selection; Windows ASI/EAF SDK DLL selection/preparation; Windows CI job.

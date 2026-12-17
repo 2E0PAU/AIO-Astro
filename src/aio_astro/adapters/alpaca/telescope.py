@@ -159,7 +159,7 @@ class AlpacaTelescope:
             except TimeoutError as exc:
                 await self._abort_failed_motion()
                 raise DeviceError("Mount slew timed out; an abort was requested") from exc
-            except (asyncio.CancelledError, Exception):
+            except asyncio.CancelledError, Exception:
                 await self._abort_failed_motion()
                 raise
 
@@ -200,6 +200,6 @@ class AlpacaTelescope:
             except TimeoutError as exc:
                 await self._abort_failed_motion()
                 raise DeviceError("Mount park operation timed out; an abort was requested") from exc
-            except (asyncio.CancelledError, Exception):
+            except asyncio.CancelledError, Exception:
                 await self._abort_failed_motion()
                 raise

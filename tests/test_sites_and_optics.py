@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
@@ -297,7 +298,7 @@ def store_json(train):
 def test_corrupt_optics_file_is_refused_and_preserved(tmp_path, content):
     store = OpticsStore(tmp_path / "optical_trains.json")
     store.path.write_text(content)
-    with pytest.raises(ValueError, match=str(store.path)):
+    with pytest.raises(ValueError, match=re.escape(str(store.path))):
         store.load()
     with pytest.raises(ValueError, match="optical trains"):
         store.save_all(DEFAULT_TRAINS)
@@ -434,7 +435,7 @@ def test_site_store_round_trip_default_rename_and_delete(isolated_config):
 
     assert store.delete("Garden").default is None
     assert list(store.load().sites) == ["Dark site"]
-    with pytest.raises(ValueError, match=str(store.path)):
+    with pytest.raises(ValueError, match=re.escape(str(store.path))):
         store.delete("Garden")
     with pytest.raises(ValueError, match="No saved site"):
         store.set_default("Garden")
@@ -468,7 +469,7 @@ def test_site_book_is_read_only_and_consistent():
 def test_damaged_site_file_is_refused_and_never_overwritten(tmp_path, content):
     store = SiteStore(tmp_path / "sites.json")
     store.path.write_text(content)
-    with pytest.raises(ValueError, match=str(store.path)):
+    with pytest.raises(ValueError, match=re.escape(str(store.path))):
         store.load()
     for edit in (
         lambda: store.save(ObservingSite("Home", HOME)),
@@ -525,7 +526,10 @@ def test_minimal_site_entry_uses_documented_defaults(tmp_path):
 def test_local_timezone_name(tmp_path, monkeypatch):
     monkeypatch.delenv("TZ", raising=False)
     link = tmp_path / "localtime"
-    os.symlink("/var/db/timezone/zoneinfo/Europe/London", link)
+    try:
+        os.symlink("/var/db/timezone/zoneinfo/Europe/London", link)
+    except OSError as exc:  # Windows needs Developer Mode or admin rights for symlinks.
+        pytest.skip(f"Cannot create symlinks here: {exc}")
     assert local_timezone_name(link) == "Europe/London"
     relative = tmp_path / "relative"
     os.symlink("../usr/share/zoneinfo/posix/America/New_York", relative)
@@ -585,7 +589,7 @@ def test_damaged_frame_state_is_refused_and_never_overwritten(tmp_path, content)
 
     store = FrameStateStore(tmp_path / "atlas_frames.json")
     store.path.write_text(content)
-    with pytest.raises(ValueError, match=str(store.path)):
+    with pytest.raises(ValueError, match=re.escape(str(store.path))):
         store.load()
     with pytest.raises(ValueError):
         store.save(FrameState(("GT71",)))

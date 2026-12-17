@@ -234,7 +234,7 @@ class DiscGeometry:
         *,
         planetographic: bool = True,
         height_km: float = 0.0,
-    ) -> "SurfacePoints":
+    ) -> SurfacePoints:
         """Sky offsets and visibility of surface points (longitudes in the body's convention)."""
         lat = np.radians(np.atleast_1d(np.asarray(latitude_deg, dtype=np.float64)))
         lon = np.atleast_1d(np.asarray(longitude_deg, dtype=np.float64))
@@ -263,7 +263,7 @@ class DiscGeometry:
             sunlit=normal_icrf @ self.to_sun,
         )
 
-    def rotated(self, seconds: float) -> "DiscGeometry":
+    def rotated(self, seconds: float) -> DiscGeometry:
         """The same view ``seconds`` later with only the body's rotation advanced.
 
         Over a day the viewing directions change by a few tenths of a degree, so this is a

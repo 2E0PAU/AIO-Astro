@@ -16,6 +16,8 @@ Primary projects:
   platform-specific dependency notices in installed metadata.
 - [HTTPX](https://www.python-httpx.org/)
 - [Astropy IERS data](https://github.com/astropy/astropy-iers-data)
+- [tzdata](https://github.com/python/tzdata): Apache-2.0; installed on Windows only,
+  where it supplies the IANA time-zone database Python does not ship.
 
 The bundled catalog adapts [HYG v4.1](https://github.com/astronexus/HYG-Database/tree/main/hyg)
 and [OpenNGC](https://github.com/mattiaverga/OpenNGC) (NGC/IC catalogue and its

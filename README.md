@@ -14,8 +14,9 @@ Physical equipment validation is partial; see the roadmap's equipment matrix.
 
 ## Run on your Mac
 
-Use Python **3.12, 3.13 or 3.14**. The project pins 3.14 (`.python-version`). Python 3.15 is
-not yet supported by Astropy, and qasync uses an asyncio API deprecated for removal in 3.16. Install [uv](https://docs.astral.sh/uv/getting-started/installation/),
+Use Python **3.14 or newer**. The project pins 3.14 (`.python-version`). Python 3.15 needs
+Astropy and qasync releases that publish 3.15 support (the locked Astropy 8.0.2 has no 3.15
+wheels, and qasync uses an asyncio API deprecated for removal in 3.16). Install [uv](https://docs.astral.sh/uv/getting-started/installation/),
 then run from this repository:
 
 ```sh
@@ -48,6 +49,15 @@ python3.14 -m venv .venv
 .venv/bin/python -m pip install -e .
 .venv/bin/aio-astro
 ```
+
+### Windows PC (`pc-version` branch)
+
+The same `uv sync --locked` and `uv run aio-astro` commands work in PowerShell; the
+prepared environment launches with `.venv\Scripts\aio-astro.exe`. On Windows the
+`tzdata` package supplies the IANA time-zone database that Python does not ship there.
+The Sky atlas, simulators, Alpaca/INDIGO devices and PHD2 run on Windows. Local ASTAP
+plate solving and the direct-USB ZWO ASI camera and EAF focuser still use macOS-only
+solver binaries, SDK libraries and process control; they are not yet supported on Windows.
 
 ### Prepared runtimes
 
@@ -348,8 +358,8 @@ centring and guiding suspension. Native peer tests need C/C++ compilers; no
 hardware is required.
 Plate-solving tests use local CLI peers and analytic WCS cases. Optional real
 ASTAP/DSS trials are skipped by default and use cached assets without downloads.
-GitHub Actions is configured to run lint and tests on macOS with Python 3.12,
-3.13 and 3.14; remote CI execution is separate from local verification.
+GitHub Actions is configured to run lint and tests on macOS with Python
+3.14; remote CI execution is separate from local verification.
 
 The architecture separates domain models and equipment contracts from adapters,
 application services, astronomical calculations, and Qt presentation. See
